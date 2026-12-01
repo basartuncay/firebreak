@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 (2026-12-01)
+
+Security release. One more way around the checks is fixed (an email address inside a longer argument),
+and the benign scenario set is now large enough to report a false-positive rate. Upgrade from 0.2.1
+needs no steps.
 
 ### Added
 
