@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a way around a check (private)
+    url: https://github.com/basartuncay/firebreak/security/advisories/new
+    about: Do not open a public issue for a bypass. This form is private.

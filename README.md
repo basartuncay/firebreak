@@ -164,6 +164,10 @@ Entries point at this installation by absolute path (desktop apps often do not s
 
 ### Try it without touching your setup
 
+First time here? [docs/try-it.md](docs/try-it.md) is a ten-minute path with a separate state directory, and
+it ends with a short report form. Reports from people who are not the author are what this project needs
+most.
+
 `examples/demo-mail-server.mjs` is a fake mailbox with one plausible injection. With Claude Code:
 
 ```bash

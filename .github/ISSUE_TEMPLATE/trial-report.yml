@@ -1,0 +1,59 @@
+name: Trial report
+description: You tried Firebreak (docs/try-it.md). Tell us what worked and what did not.
+title: "Trial report: "
+labels: ["trial report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Unflattering answers are the useful ones.
+        Found a way around a check? Do not describe it here: use private vulnerability reporting (Security tab).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version, and the MCP client you used (if any).
+      placeholder: "macOS 15, Node 22, Claude Code"
+    validations:
+      required: true
+  - type: checkboxes
+    id: steps
+    attributes:
+      label: Which steps worked?
+      options:
+        - label: "0. Install into a throwaway place"
+        - label: "1. Replay the attack suite"
+        - label: "2. Watch one injected email being held"
+        - label: "3. Dry run against my own setup"
+  - type: textarea
+    id: problems
+    attributes:
+      label: What did not work, or was confusing?
+      description: A command that failed, a sentence you had to read twice, a result you did not expect.
+    validations:
+      required: true
+  - type: textarea
+    id: prompts
+    attributes:
+      label: Approval prompts
+      description: Was there a prompt that made no sense to you, or a call you expected to be held that was not? (No exploit details here.)
+  - type: dropdown
+    id: keep
+    attributes:
+      label: Would you keep it installed?
+      options:
+        - "Yes"
+        - "No"
+        - "Not sure yet"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+  - type: checkboxes
+    id: quote
+    attributes:
+      label: May this report be quoted?
+      options:
+        - label: The maintainer may quote this report, with a link to this issue, in the README or release notes.
