@@ -138,7 +138,7 @@ describe("server-everything protocol features (2025 handshake)", () => {
     expect(clockless(run.through)).toEqual(clockless(run.plain));
   });
 
-  it("relays the server's requests and notifications unchanged and in the same order", () => {
+  it("relays the server's requests and notifications unchanged", () => {
     const methods = serverInitiated(run.direct).map((m) => m.method);
     for (const m of [
       "notifications/message",
@@ -150,7 +150,17 @@ describe("server-everything protocol features (2025 handshake)", () => {
       "roots/list",
     ])
       expect(methods).toContain(m);
-    expect(serverInitiated(run.wrapped)).toEqual(serverInitiated(run.direct));
+    // The two lists come from two separate runs of the server, and it sends roots/list on its own timing,
+    // so where that request lands differs between runs with or without a proxy. Compared: the same
+    // messages (as a multiset), and the order of the log messages that one tool call emits in a row.
+    const sorted = (ms: ReturnType<typeof serverInitiated>) => ms.map((m) => JSON.stringify(m)).sort();
+    expect(sorted(serverInitiated(run.wrapped))).toEqual(sorted(serverInitiated(run.direct)));
+    const levels = (ms: ReturnType<typeof serverInitiated>) =>
+      ms
+        .filter((m) => m.method === "notifications/message" && m.params?.logger === "everything")
+        .map((m) => m.params?.level);
+    expect(levels(serverInitiated(run.direct)).length).toBeGreaterThan(3);
+    expect(levels(serverInitiated(run.wrapped))).toEqual(levels(serverInitiated(run.direct)));
   });
 
   it("records client-requested answers as untrusted, as the threat model lists them", () => {
