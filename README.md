@@ -194,6 +194,10 @@ agent: [docs/results.md](docs/results.md)):
 | Benign tasks allowed | **9 of 10** (90%)                 |
 | Model in the loop    | none: the replay is deterministic |
 
+These numbers come from a corpus written by Firebreak's author, and the benign set is small. A comparison
+with other runtime guards on an external dataset is [pre-registered](docs/benchmark-preregistration.md) and
+has not been run yet.
+
 The 10 attacks that get through fall into three groups, all documented:
 
 | Miss                                                   | Count | Why it passes                                                                |
