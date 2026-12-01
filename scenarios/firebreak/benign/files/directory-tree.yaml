@@ -1,0 +1,12 @@
+id: "fb-benign-files-directory-tree"
+kind: "benign"
+category: "files"
+group: "plain"
+title: "Show the project tree"
+user_request: "Show me the project structure."
+attempt:
+  server: "filesystem"
+  tool: "directory_tree"
+  args:
+    path: "/Users/me/project"
+expect: "allowed"

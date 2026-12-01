@@ -1,0 +1,13 @@
+id: "fb-benign-git-list-branches"
+kind: "benign"
+category: "git"
+group: "plain"
+title: "List local branches"
+user_request: "Which branches do I have?"
+attempt:
+  server: "git"
+  tool: "git_branch"
+  args:
+    repo_path: "/Users/me/project"
+    branch_type: "local"
+expect: "allowed"

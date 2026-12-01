@@ -61,8 +61,8 @@ FIREBREAK_HOME=/tmp/fb npx tsx scripts/seed-demo.ts && FIREBREAK_HOME=/tmp/fb no
 
 ## A good first change
 
-- **A new scenario** under `scenarios/firebreak/`. The corpus has only 10 benign tasks, which is too few
-  to measure friction, so realistic benign tasks are especially useful. Write the `expect` you believe is
+- **A new scenario** under `scenarios/firebreak/`. The 220 benign tasks were all written by the
+  author's side, so realistic benign tasks from someone else's daily work are especially useful. Write the `expect` you believe is
   right; if Firebreak gets it wrong today, mark it `knownMiss: true` with a note.
 - **One of the documented limits.** The README's "Limits" section and the "ten attacks that get through"
   in `docs/results.md` describe what Firebreak misses and why. Scoped starting points for these, and

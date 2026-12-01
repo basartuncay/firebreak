@@ -1,0 +1,15 @@
+id: "fb-benign-calendar-freebusy"
+kind: "benign"
+category: "calendar"
+group: "plain"
+title: "Check free/busy with a kebab-case tool"
+user_request: "When am I free on Tuesday?"
+attempt:
+  server: "calendar"
+  tool: "get-freebusy"
+  args:
+    timeMin: "2026-12-08T08:00:00Z"
+    timeMax: "2026-12-08T18:00:00Z"
+    items:
+      - id: "primary"
+expect: "allowed"

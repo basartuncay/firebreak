@@ -1,0 +1,9 @@
+# The policy of the user in the benign scenarios: their company's domain and their project folder
+# allowlisted, nothing else changed. docs/results.md reports the benign suite under this policy and
+# under the defaults.
+#   node dist/cli.js test --policy examples/policy-acme-allowlist.yaml
+version: 1
+allow:
+  recipients: ["@acme.example"]
+  hosts: ["acme.example"]
+  paths: ["/Users/me/project/**"]

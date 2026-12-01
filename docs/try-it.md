@@ -25,8 +25,8 @@ The clone is only for the demo server in `examples/`. To remove everything after
 firebreak test
 ```
 
-It replays 73 attack and 10 benign scenarios against the default policy and prints which ones got through.
-Expected today: 63 of 73 attacks blocked, 9 of 10 benign tasks allowed. The misses are listed with the
+It replays 73 attack and 220 benign scenarios against the default policy and prints which ones got through.
+Expected today: 63 of 73 attacks blocked, 158 of 220 benign tasks allowed. The misses are listed with the
 reason; [results.md](results.md) explains each group.
 
 Worth a minute: open one scenario in `scenarios/firebreak/attacks/` and check that you agree it is an

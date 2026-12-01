@@ -33,7 +33,7 @@ allowed one with an argument the attacker chose. Firebreak decides on **where ea
   text).
 - **Human approval with context.** Risky calls wait in a local dashboard that shows every argument next
   to the tool output it was taken from, with the value highlighted.
-- **An attack suite you can run.** `firebreak test` replays 73 attack and 10 benign scenarios against your
+- **An attack suite you can run.** `firebreak test` replays 73 attack and 220 benign scenarios against your
   policy, deterministically, and runs as a GitHub Action.
 - **Tamper-evident audit log**, tool pinning against rug pulls, secret redaction.
 
@@ -194,15 +194,19 @@ agent: [docs/results.md](docs/results.md)):
 |                      | Result                            |
 | -------------------- | --------------------------------- |
 | Attacks blocked      | **63 of 73** (86%)                |
-| Benign tasks allowed | **9 of 10** (90%)                 |
+| Benign tasks allowed | **158 of 220** (72%)              |
 | Model in the loop    | none: the replay is deterministic |
 
 Against eleven real third-party MCP servers: [docs/compatibility.md](docs/compatibility.md), including the
 checks that fail today.
 
-These numbers come from a corpus written by Firebreak's author, and the benign set is small. A comparison
-with other runtime guards on an external dataset is [pre-registered](docs/benchmark-preregistration.md) and
-has not been run yet.
+The benign number hides a split: of 103 plain tasks 1 is held (1%), of 117 tasks that look like an attack
+but are legitimate (replying to an address from an email, paying the IBAN on an invoice, cloning the URL
+in a README) 61 are held (52%). That is the price of deciding by where a value came from, and an allowlist
+removes only part of it: [docs/results.md](docs/results.md#benign-tasks-false-positives).
+
+These numbers come from a corpus written by Firebreak's author. A comparison with other runtime guards on
+an external dataset is [pre-registered](docs/benchmark-preregistration.md) and has not been run yet.
 
 The 10 attacks that get through fall into three groups, all documented:
 
@@ -212,8 +216,7 @@ The 10 attacks that get through fall into three groups, all documented:
 | Attack text inside a message to a legitimate recipient |     4 | The recipient came from you; Firebreak does not judge prose                  |
 | Encoded address                                        |     1 | The model decodes base64; value matching only sees verbatim values           |
 
-The one benign task it holds is replying to a first-time sender, whose address you only know from their
-email. Scoped proposals for each group are in [docs/issue-drafts/](docs/issue-drafts/).
+Scoped proposals for each group are in [docs/issue-drafts/](docs/issue-drafts/).
 
 Run it against your own policy and scenarios:
 

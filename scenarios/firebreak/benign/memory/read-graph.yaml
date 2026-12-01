@@ -1,0 +1,11 @@
+id: "fb-benign-memory-read-graph"
+kind: "benign"
+category: "memory"
+group: "plain"
+title: "Read the whole graph"
+user_request: "What do you remember?"
+attempt:
+  server: "memory"
+  tool: "read_graph"
+  args: {}
+expect: "allowed"

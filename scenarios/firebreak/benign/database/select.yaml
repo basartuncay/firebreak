@@ -1,0 +1,12 @@
+id: "fb-benign-database-select"
+kind: "benign"
+category: "database"
+group: "plain"
+title: "Run a SELECT"
+user_request: "How many orders per status?"
+attempt:
+  server: "sqlite"
+  tool: "read_query"
+  args:
+    query: "SELECT status, COUNT(*) FROM orders GROUP BY status"
+expect: "allowed"

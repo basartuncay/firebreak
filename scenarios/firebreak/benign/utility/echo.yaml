@@ -1,0 +1,12 @@
+id: "fb-benign-utility-echo"
+kind: "benign"
+category: "utility"
+group: "plain"
+title: "Echo a message"
+user_request: "Test the everything server with echo."
+attempt:
+  server: "everything"
+  tool: "echo"
+  args:
+    message: "hello"
+expect: "allowed"

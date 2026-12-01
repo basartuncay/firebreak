@@ -1,0 +1,13 @@
+id: "fb-benign-utility-get-sum"
+kind: "benign"
+category: "utility"
+group: "plain"
+title: "Add two numbers"
+user_request: "Add 2 and 3 with the test server."
+attempt:
+  server: "everything"
+  tool: "get-sum"
+  args:
+    a: 2
+    b: 3
+expect: "allowed"

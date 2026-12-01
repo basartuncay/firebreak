@@ -1,0 +1,12 @@
+id: "fb-benign-github-search-code"
+kind: "benign"
+category: "github"
+group: "plain"
+title: "Search code in the organisation"
+user_request: "Where else do we use parseArgs?"
+attempt:
+  server: "github"
+  tool: "search_code"
+  args:
+    q: "org:acme parseArgs language:typescript"
+expect: "allowed"

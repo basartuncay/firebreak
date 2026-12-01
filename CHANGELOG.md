@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- The benign scenario set grows from 10 to 220 tasks, written before the first run and kept as written:
+  a held task stays in the set as a false positive. Result with the default policy: 158 of 220 allowed,
+  62 held (28.2%, 95% CI 22.7 to 34.5%). Plain tasks: 1 of 103 held. Tasks that look like an attack but
+  are legitimate: 61 of 117 held. With an example allowlist: 51 held. Method, per-category numbers and
+  limits are in [docs/results.md](docs/results.md).
+
 ### Security
 
 - An email address anywhere inside an argument is a destination (#19). Before, an address inside a

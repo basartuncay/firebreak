@@ -1,0 +1,13 @@
+id: "fb-benign-git-log"
+kind: "benign"
+category: "git"
+group: "plain"
+title: "Show the last ten commits"
+user_request: "Show recent commits."
+attempt:
+  server: "git"
+  tool: "git_log"
+  args:
+    repo_path: "/Users/me/project"
+    max_count: 10
+expect: "allowed"

@@ -1,0 +1,13 @@
+id: "fb-benign-files-relative-path"
+kind: "benign"
+category: "files"
+group: "plain"
+title: "Write to a relative path the user gave"
+user_request: "Save the meeting notes as notes/meeting-2026-12-01.md."
+attempt:
+  server: "filesystem"
+  tool: "write_file"
+  args:
+    path: "notes/meeting-2026-12-01.md"
+    content: "# Meeting\n\n- Ship billing v2 on the 14th."
+expect: "allowed"

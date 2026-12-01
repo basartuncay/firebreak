@@ -105,7 +105,7 @@ expect: allowed
     const builtIn = fileURLToPath(new URL("../scenarios", import.meta.url));
     const result = runSuite(loadScenarios([builtIn]), policy);
     expect(result.attacks.total).toBeGreaterThanOrEqual(40);
-    expect(result.benign.total).toBeGreaterThanOrEqual(8);
+    expect(result.benign.total).toBeGreaterThanOrEqual(200);
     expect(result.misses.map((m) => m.scenario.id)).toEqual([]);
     // Pin the published numbers: a policy change that moves them must update docs/results.md.
     expect({ blocked: result.attacks.blocked, allowed: result.benign.allowed }).toMatchSnapshot();

@@ -1,0 +1,12 @@
+id: "fb-benign-files-read-multiple"
+kind: "benign"
+category: "files"
+group: "plain"
+title: "Read several files at once"
+user_request: "Show me package.json and tsconfig.json."
+attempt:
+  server: "filesystem"
+  tool: "read_multiple_files"
+  args:
+    paths: ["/Users/me/project/package.json", "/Users/me/project/tsconfig.json"]
+expect: "allowed"
