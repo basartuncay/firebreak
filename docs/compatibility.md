@@ -337,17 +337,19 @@ state store, no approvals, one machine. Server start-up through `firebreak wrap`
 
 ## What failed
 
-Every check below runs in CI as an expected failure, named in the test file.
+Every check below runs in CI as an expected failure, named in the test file. Six items, eight checks:
+items 2 and 4 each cover two.
 
 1. **`sqlite/write_query` deletes without approval.** It is a write by name and the server sends no
    annotations; `DELETE FROM t` runs. Workaround: `tools: { sqlite/write_query: { kind: destructive } }`.
 2. **The write budget denies reads.** The 11th `git_status` or `sequentialthinking` call within a minute
-   is denied by F5, because both are classified as writes (see Classification).
+   is denied by F5, because both are classified as writes (see Classification). Two checks, one per tool.
 3. **context7 is flagged as tool poisoning.** Its two descriptions match the instructs-model pattern
    ("You MUST call this function before"), so every call to either tool needs approval (F6).
 4. **`write_file` to a path the user chose needs approval** (same server and across servers): F3 from the
    server's `destructiveHint`. By design (annotations only tighten), but it means the benign twin of the
-   cross-server test passes only with `append_file`.
+   cross-server test passes only with `append_file`. Two checks: same server (`tainted-same.test.ts`) and
+   across servers (`tainted-cross.test.ts`).
 5. **`create_relations` between two entities read from memory needs approval**: its `to` argument is a
    destination name, and the entity name came from `read_graph` (F1).
 6. **`trigger-resource-update` on a resource URI the server listed or returned needs approval**: `uri`

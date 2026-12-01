@@ -300,6 +300,24 @@ describe("pinned definitions", () => {
     expect(store.pins.check("fs", writer).status).toBe("ok");
     expect(store.pins.stored("fs", "write_file")?.def?.annotations).toEqual({ destructiveHint: true });
   });
+
+  // Issue #20, item 2: refuse a newer store before changing anything in it.
+  it("refuses a store written by a newer Firebreak without adding columns to it", () => {
+    const file = tmpDb();
+    const newer = new Database(file);
+    newer.exec(`CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO meta VALUES ('schema_version', '99');
+      CREATE TABLE pins (server TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, description TEXT NOT NULL,
+        previous_description TEXT, pending_hash TEXT, pending_description TEXT, status TEXT NOT NULL,
+        reasons TEXT NOT NULL, first_seen TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (server, name));`);
+    newer.close();
+    expect(() => openStore(file)).toThrow(/written by a newer Firebreak \(schema 99\)/);
+    const check = new Database(file);
+    const columns = (check.prepare("PRAGMA table_info(pins)").all() as { name: string }[]).map((c) => c.name);
+    expect(columns).not.toContain("definition");
+    expect(columns).not.toContain("pending_definition");
+    check.close();
+  });
 });
 
 describe("state files", () => {

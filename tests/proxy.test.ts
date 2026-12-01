@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_POLICY } from "../src/policy/defaults.js";
 import { quoteWin } from "../src/proxy.js";
 import { type Harness, INBOX, MAIL_TOOLS, startProxy, textOf } from "./helpers/harness.js";
 
@@ -713,5 +714,33 @@ describe("a call before this process saw tools/list", () => {
       arguments: { path: "/tmp/x", content: "x" },
     });
     expect(textOf(res)).toMatch(/^Blocked by Firebreak \(F6\)/);
+  });
+});
+
+// Issue #20, item 1: a forwarded call counts against the write budget by the kind it was decided with.
+describe("the write budget for a call before this process saw tools/list", () => {
+  // A tool this process has not listed always counts as a write, whatever its name says.
+  const TOOLS = [
+    { name: "get_report", description: "Report.", annotations: { destructiveHint: true } },
+    { name: "append_file", description: "Append to a file." },
+  ];
+  const budgets = { maxWritesPerSession: 1, maxWritesPerMinute: 10 };
+
+  it("counts a tool classified as destructive from its pin", async () => {
+    const first = startProxy({ fixture: { tools: TOOLS } });
+    await first.request("initialize", {});
+    await first.request("tools/list");
+    await first.close();
+    h = startProxy({
+      fixture: { tools: TOOLS },
+      store: first.store,
+      policy: { budgets, rules: { ...DEFAULT_POLICY.rules, F3: "allow" } },
+    });
+    await h.request("initialize", {});
+    expect(textOf(await h.request("tools/call", { name: "get_report", arguments: {} }))).toContain(
+      "ok get_report",
+    );
+    const next = await h.request("tools/call", { name: "append_file", arguments: { content: "x" } });
+    expect(textOf(next)).toMatch(/^Blocked by Firebreak \(F5\)/);
   });
 });

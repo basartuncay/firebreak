@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- An email address anywhere inside an argument is a destination (#19). Before, an address inside a
+  longer value counted only when the rest had none of `@ : /`, so a `write_query` inserting an address
+  read from a row next to a time value (`'10:30'`) was allowed (F1 did not fire). Detection is wider
+  than the allowlist pattern: quoted or unusual local parts (`"drop"@…`, `drop!@…`), look-alike
+  at-signs (`＠`, `﹫`) and most IDN domains count too (not domains that need combining marks, and not
+  an address whose host has no dot, such as `user@localhost`). A value that contains an address together with
+  anything besides addresses, display names and separators (SQL, JSON, a shell command, `mailto:`,
+  `<`/`>` outside `<address>`, `& | $ = # ? * [ ] { }` and similar) is never allowlisted. Message content
+  (`body`, `text`, …) is still not a destination. Newly held when read from untrusted output and written
+  through a non-content argument: git SSH remotes (`git@github.com:owner/repo.git`), `scp`/`rsync`
+  targets (`user@host.example:/path`), version specs with a dot after a path or scope (`@scope/pkg@1.2.3`,
+  `actions/checkout@v4.1.1`, `owner/repo@v1.2`, `@types/node@20.1.0`, `example.com/tool@v1.2.3`), paths that
+  contain a version or an address (`/Users/me/proj@2.0/src`), a mention right after punctuation
+  (`(@ann.smith)`), and allowlisted recipients written with `&`, `+` or other symbols in the display name
+  or with spaces inside the angle brackets.
+- A store written by a newer Firebreak is refused before Firebreak adds its definition columns to it
+  (#20). Before, it added the columns and then refused it.
+
 ## 0.2.1 (2026-12-01)
 
 Security release. Two ways around the checks, found by running Firebreak against real MCP servers, are

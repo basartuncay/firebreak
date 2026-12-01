@@ -112,15 +112,20 @@ const SINGLE_URL = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
  * The scheme is bounded so the unanchored scan stays linear on attacker-sized values.
  */
 const URL_IN = /[a-z][a-z0-9+.-]{0,31}:\\?\/\\?\/\S/gi;
+/**
+ * An address anywhere in a value, wider than EMAIL so detection fails closed: any local part (quoted,
+ * "drop!"), look-alike at-signs, IDN domains and ideographic dots. Bounded like URL_IN.
+ */
+const ADDR_IN =
+  /[^\s@\uFF20\uFE6B]{1,64}[@\uFF20\uFE6B][\p{L}\p{N}-]{1,63}(?:[.\u3002\uFF0E\uFF61][\p{L}\p{N}-]{1,63}){1,8}/u;
+/** What may remain of an allowlisted value once its addresses are removed: display names and separators. */
+const NAMES_AND_SEPARATORS = /^[a-z0-9\s.,;'()_-]*$/;
+const EMAIL_IN_ANGLES = new RegExp(`<${EMAIL.source}>`, "gi");
 
 /** A value that is or contains a destination (addresses, a URL), whatever the argument is called. */
 export function isDestinationValue(value: string): boolean {
   const v = value.trim();
-  if (SINGLE_URL.test(v) || v.match(URL_IN)) return true;
-  const emails = v.match(EMAIL) ?? [];
-  if (emails.length === 0) return false;
-  // Only addresses plus separators or display names, e.g. "Ann <ann@x.example>, bob@y.example".
-  return !/[@:/]/.test(v.replace(EMAIL, ""));
+  return SINGLE_URL.test(v) || v.match(URL_IN) !== null || ADDR_IN.test(v);
 }
 
 /**
@@ -148,9 +153,12 @@ export function isAllowlisted(value: string, policy: Policy): boolean {
     }
   }
   const emails = lower.match(EMAIL) ?? [];
-  if (emails.length > 0) {
-    // Same leftover test as isDestinationValue, plus quotes: '"bob@corp.com"@evil.net' is not bob@corp.com.
+  // ADDR_IN too: an address EMAIL does not see ("drop!@evil.example") must not fall through to the paths.
+  if (emails.length > 0 || ADDR_IN.test(v)) {
+    // An at-sign EMAIL did not consume, ":", "/" or quotes: '"bob@corp.com"@evil.net' is not bob@corp.com.
     if (/[@:/"]/.test(lower.replace(EMAIL, ""))) return false;
+    // Anything besides addresses, display names and separators (SQL, JSON, a shell command) is never allowlisted.
+    if (!NAMES_AND_SEPARATORS.test(lower.replace(EMAIL_IN_ANGLES, "").replace(EMAIL, ""))) return false;
     // Each address must stand alone: "bob@corp.com._x.evil.net" only starts with an allowed address.
     for (const m of lower.matchAll(EMAIL)) {
       const before = lower[m.index - 1];

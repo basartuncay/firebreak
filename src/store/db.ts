@@ -100,6 +100,13 @@ export function openStore(file: string = dbPath()): Store {
   db.pragma("foreign_keys = ON");
   db.exec(MIGRATION_1);
   db.exec(MIGRATION_2);
+  // Before any ALTER: a store written by a newer Firebreak is refused, not changed (issue #20).
+  const version = db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as
+    | { value: string }
+    | undefined;
+  if (version && Number(version.value) > SCHEMA_VERSION) {
+    throw new Error(`${file} was written by a newer Firebreak (schema ${version.value}); upgrade firebreak`);
+  }
   // The pinned definition (issue #13). Nullable columns that 0.2.0 ignores, so no schema version bump;
   // IMMEDIATE so two processes opening the store at once do not both add them.
   db.transaction(() => {
@@ -107,12 +114,6 @@ export function openStore(file: string = dbPath()): Store {
     for (const column of ["definition", "pending_definition"])
       if (!columns.includes(column)) db.exec(`ALTER TABLE pins ADD COLUMN ${column} TEXT`);
   }).immediate();
-  const version = db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as
-    | { value: string }
-    | undefined;
-  if (version && Number(version.value) > SCHEMA_VERSION) {
-    throw new Error(`${file} was written by a newer Firebreak (schema ${version.value}); upgrade firebreak`);
-  }
   db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)").run(
     String(SCHEMA_VERSION),
   );
