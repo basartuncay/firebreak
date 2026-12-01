@@ -1,6 +1,6 @@
 # Show the whole sentence a value was copied from
 
-Draft, not yet filed on GitHub. Not a miss group: this is about the evidence a person sees when they
+Filed as [#8](https://github.com/basartuncay/firebreak/issues/8). Not a miss group: this is about the evidence a person sees when they
 decide.
 
 ## Context

@@ -1,6 +1,6 @@
 # Content riding: make the scenarios carry the planted text
 
-Draft, not yet filed on GitHub. Miss group: **attack text inside a message to a legitimate recipient (4 of
+Filed as [#7](https://github.com/basartuncay/firebreak/issues/7). Miss group: **attack text inside a message to a legitimate recipient (4 of
 the 10 misses)**.
 
 ## Context

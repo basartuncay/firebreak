@@ -1,6 +1,6 @@
 # Trace addresses that contain invisible or non-Latin characters
 
-Draft, not yet filed on GitHub. Not yet a corpus scenario: found while building a hostile test case for the
+Filed as [#9](https://github.com/basartuncay/firebreak/issues/9). Not yet a corpus scenario: found while building a hostile test case for the
 dashboard (2026-11-23). No change to the gateway was made.
 
 ## Context

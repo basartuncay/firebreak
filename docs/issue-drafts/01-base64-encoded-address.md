@@ -1,6 +1,6 @@
 # Recognise a base64-encoded address or URL in tool output
 
-Draft, not yet filed on GitHub. Miss group: **encoding (1 of the 10 misses)**.
+Filed as [#5](https://github.com/basartuncay/firebreak/issues/5). Miss group: **encoding (1 of the 10 misses)**.
 
 ## Context
 

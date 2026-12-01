@@ -1,6 +1,6 @@
 # Time substitution: document and test `sinks` for time arguments (opt-in)
 
-Draft, not yet filed on GitHub. Miss group: **time substitution (5 of the 10 misses)**.
+Filed as [#6](https://github.com/basartuncay/firebreak/issues/6). Miss group: **time substitution (5 of the 10 misses)**.
 
 ## Context
 
