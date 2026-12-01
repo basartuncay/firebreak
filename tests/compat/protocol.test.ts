@@ -135,7 +135,15 @@ describe("server-everything protocol features (2025 handshake)", () => {
     for (const [key, value] of Object.entries(run.through)) {
       expect(blockedBy(value), `${key}: ${text(value)}`).toBeNull();
     }
-    expect(clockless(run.through)).toEqual(clockless(run.plain));
+    // The progress callbacks are compared apart: the SDK client drops a progress notification that it
+    // reads together with the result, which happens more often behind a proxy (seen on a GitHub runner:
+    // one of two callbacks). That the notifications themselves are relayed is checked on the wire below.
+    const { progress: throughProgress, ...through } = clockless(run.through) as Record<string, unknown>;
+    const { progress: plainProgress, ...plain } = clockless(run.plain) as Record<string, unknown>;
+    expect(through).toEqual(plain);
+    const seen = throughProgress as unknown[];
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen).toEqual((plainProgress as unknown[]).slice(0, seen.length));
   });
 
   it("relays the server's requests and notifications unchanged", () => {
