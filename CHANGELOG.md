@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-01)
+
+Security release. Every user of 0.1.1 should upgrade: the entries under Security describe ways around
+the checks that 0.1.1 has. They were found in six independent reviews before the source was reopened.
 
 ### Security
 
