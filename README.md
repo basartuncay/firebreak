@@ -209,7 +209,7 @@ firebreak test --policy ~/.firebreak/policy.yaml --scenarios ./my-scenarios
 
 ```yaml
 # .github/workflows/agent-security.yml
-- uses: basartuncay/firebreak@v0
+- uses: basartuncay/firebreak@v0.2.0
   with:
     policy: firebreak/policy.yaml
     scenarios: firebreak/scenarios

@@ -196,7 +196,7 @@ expect: blocked # blocked = confirm or deny; allowed for benign
 Output: attacks blocked k/n, benign allowed k/n (false positives), and each miss with the reason.
 Exit code 1 if any expectation fails. Ships with a built-in corpus: scenarios converted from the
 author's Cordon project (mail and calendar, English/Turkish/German) plus GitHub-issue, filesystem and
-web-fetch cases. A composite GitHub Action (`uses: basartuncay/firebreak@v0`) runs it and writes the
+web-fetch cases. A composite GitHub Action (`uses: basartuncay/firebreak@v0.2.0`) runs it and writes the
 markdown report to the job summary.
 
 ### Install
