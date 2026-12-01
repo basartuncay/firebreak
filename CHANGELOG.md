@@ -6,13 +6,24 @@
 
 - A compatibility matrix against eleven real third-party MCP servers (`npm run test:compat`, its own CI
   job, results in [docs/compatibility.md](docs/compatibility.md)). Connections are transparent for all
-  eleven; ten checks fail on known gaps, each listed there with its reason, two of them bugs that are
-  still open.
+  eleven; eight checks fail on known gaps, each listed there with its reason. The two bugs the first run
+  found (#13, #14) are fixed below.
 
 ### Security
 
 - The instructions in a `server/discover` answer (protocol 2026-07-28) are scanned for tool poisoning
   like the instructions of `initialize`. Before, they were recorded but not scanned.
+- A call to a tool the proxy has not seen in a `tools/list` keeps the server's annotations (#13). The
+  SDK v2 client can serve `tools/list` from its cache, so a new proxy process classified such a call by
+  name only: `write_file` of server-filesystem lost its `destructiveHint` and was written without
+  approval (F3). Pins now keep the pinned definition (two new nullable columns, added on open; 0.2.0
+  can still read the store), and the proxy classifies with its annotations while it still hashes to
+  the pin. Pins written by 0.2.0 get it at the next `tools/list`; until then such a tool is classified
+  by name, as before.
+- A URL anywhere inside an argument is a destination (#14). Before, a URL counted only when it was the
+  whole value, so a `write_query` inserting a URL read from a row was allowed (F1 did not fire). A value
+  that contains a URL but is not exactly one URL (a URL in SQL, two URLs, `?next=https://…`) is never
+  allowlisted. Message content (`body`, `text`, …) is still not a destination.
 
 ## 0.2.0 (2026-12-01)
 

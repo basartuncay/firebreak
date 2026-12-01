@@ -237,7 +237,14 @@ export function runProxy(opts: ProxyOptions): Promise<number> {
     syncSharedTaint();
     const tool = String(msg.params?.name ?? "");
     const args = msg.params?.arguments ?? {};
-    const def = tools.get(tool);
+    let def = tools.get(tool);
+    let toolStatus = status.get(tool);
+    if (toolStatus === undefined) {
+      // Not listed through this process (the client may have cached tools/list): use the pin.
+      const pinned = storedPin(tool);
+      toolStatus = pinned.status;
+      def ??= pinned.def;
+    }
     const info = classifyTool(server, def ?? { name: tool }, policy);
     if (excessTools.has(tool)) {
       const message = `tool ${server}/${tool} is past the first ${MAX_TOOLS} tools this server listed, so Firebreak hides and denies it`;
@@ -248,7 +255,6 @@ export function runProxy(opts: ProxyOptions): Promise<number> {
       };
       return block(msg, { tool, args, evaluation, started: Date.now() });
     }
-    let toolStatus = status.get(tool) ?? storedStatus(tool);
     if (instructionsSuspicious && toolStatus === "ok" && info.kind !== "read") toolStatus = "suspicious";
     let evaluation = evaluate(
       { server, tool, args },
@@ -291,15 +297,22 @@ export function runProxy(opts: ProxyOptions): Promise<number> {
     block(msg, call, note);
   }
 
-  /** A tool called before this process saw tools/list: the pin table knows whether it is quarantined. */
-  function storedStatus(tool: string): ToolStatus {
-    if (!store) return "ok";
+  /**
+   * A tool called before this process saw tools/list: the pin table knows whether it is quarantined and,
+   * for pins written since the fix of issue #13, its annotations (they can only make the classification stricter).
+   */
+  function storedPin(tool: string): { status: ToolStatus; def?: ToolDef } {
+    if (!store) return { status: "ok" };
     try {
-      const pinned = store.pins.status(server, tool);
-      return pinned === "quarantined" ? "quarantined" : pinned === "suspicious" ? "suspicious" : "ok";
+      const pinned = store.pins.stored(server, tool);
+      const s = pinned?.status;
+      return {
+        status: s === "quarantined" ? "quarantined" : s === "suspicious" ? "suspicious" : "ok",
+        ...(pinned?.def ? { def: pinned.def } : {}),
+      };
     } catch (error) {
       log(`pin lookup failed for ${tool}, denying: ${(error as Error).message}`);
-      return "quarantined";
+      return { status: "quarantined" };
     }
   }
 

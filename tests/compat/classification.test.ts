@@ -21,12 +21,11 @@ describe("annotations", () => {
     expect(existsSync(join(ctx.dir, "mine.txt"))).toBe(false);
   });
 
-  // Bug: the proxy knows a tool's annotations only from a tools/list it relayed itself (src/proxy.ts
-  // handleToolCall: classifyTool(server, def ?? { name: tool })); the pin table keeps no annotations. The
-  // MCP SDK v2 client serves tools/list from its response cache (ClientOptions.responseCacheStore with a
-  // TTL), so after a reconnect the new proxy process sees no tools/list, write_file falls back to its
-  // name ("write") and the server's destructiveHint, hence F3, is lost: the file is written unasked.
-  knownGap("holds write_file on F3 when the client's tools/list came from its cache", async () => {
+  // Issue #13 (fixed): the MCP SDK v2 client serves tools/list from its response cache
+  // (ClientOptions.responseCacheStore with a TTL), so after a reconnect the new proxy process sees no
+  // tools/list. The pin now keeps the definition, and a call to a tool this process has not seen listed is
+  // classified by the pinned annotations (src/proxy.ts storedPin), so the destructiveHint, hence F3, holds.
+  it("holds write_file on F3 when the client's tools/list came from its cache", async () => {
     const s = server("filesystem");
     const ctx = newCtx(s);
     const gateway = newGateway();

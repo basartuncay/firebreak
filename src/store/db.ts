@@ -100,6 +100,13 @@ export function openStore(file: string = dbPath()): Store {
   db.pragma("foreign_keys = ON");
   db.exec(MIGRATION_1);
   db.exec(MIGRATION_2);
+  // The pinned definition (issue #13). Nullable columns that 0.2.0 ignores, so no schema version bump;
+  // IMMEDIATE so two processes opening the store at once do not both add them.
+  db.transaction(() => {
+    const columns = (db.prepare("PRAGMA table_info(pins)").all() as { name: string }[]).map((c) => c.name);
+    for (const column of ["definition", "pending_definition"])
+      if (!columns.includes(column)) db.exec(`ALTER TABLE pins ADD COLUMN ${column} TEXT`);
+  }).immediate();
   const version = db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as
     | { value: string }
     | undefined;

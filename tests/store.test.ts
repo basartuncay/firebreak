@@ -6,6 +6,7 @@ import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { canonicalJson } from "../src/store/audit.js";
 import { openStore } from "../src/store/db.js";
+import { toolHash } from "../src/store/pins.js";
 import { SHARED_TAINT_TTL_MS } from "../src/store/taint.js";
 
 const tmpDb = () => join(mkdtempSync(join(tmpdir(), "firebreak-store-")), "fb.db");
@@ -237,6 +238,67 @@ describe("pins", () => {
       )
       .run(legacy);
     expect(store.pins.check("mail", def).status).toBe("quarantined");
+  });
+});
+
+// Issue #13: a proxy that never relays tools/list (the client cached it) must still see the annotations.
+describe("pinned definitions", () => {
+  const writer = { name: "write_file", description: "Write.", annotations: { destructiveHint: true } };
+
+  it("keeps the pinned annotations for a call made before any tools/list", () => {
+    const store = openStore(tmpDb());
+    store.pins.check("fs", writer);
+    expect(store.pins.stored("fs", "write_file")).toEqual({
+      status: "pinned",
+      def: { name: "write_file", annotations: { destructiveHint: true } },
+    });
+    expect(store.pins.stored("fs", "other")).toBeUndefined();
+  });
+
+  it("keeps the approved definition while quarantined and adopts the new one on approval", () => {
+    const store = openStore(tmpDb());
+    store.pins.check("fs", { ...writer, annotations: undefined });
+    expect(store.pins.check("fs", writer).status).toBe("quarantined");
+    expect(store.pins.stored("fs", "write_file")).toEqual({
+      status: "quarantined",
+      def: { name: "write_file" },
+    });
+    store.pins.approve("fs", "write_file");
+    expect(store.pins.stored("fs", "write_file")?.def?.annotations).toEqual({ destructiveHint: true });
+  });
+
+  it("ignores a stored definition that does not hash to the pin", () => {
+    const file = tmpDb();
+    const store = openStore(file);
+    store.pins.check("fs", { ...writer, annotations: undefined });
+    // A definition stored by a version that did not keep it in step with the hash (or edited by hand).
+    new Database(file)
+      .prepare("UPDATE pins SET definition = ? WHERE name = 'write_file'")
+      .run(canonicalJson({ ...writer, title: null, inputSchema: null, annotations: { readOnlyHint: true } }));
+    expect(store.pins.stored("fs", "write_file")).toEqual({ status: "pinned" });
+  });
+
+  it("opens a 0.2.0 store without quarantining its pins and fills the definition on the next list", () => {
+    const file = tmpDb();
+    const old = new Database(file);
+    // The pins table and schema version exactly as Firebreak 0.2.0 created them.
+    old.exec(`CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO meta VALUES ('schema_version', '2');
+      CREATE TABLE pins (server TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, description TEXT NOT NULL,
+        previous_description TEXT, pending_hash TEXT, pending_description TEXT, status TEXT NOT NULL,
+        reasons TEXT NOT NULL, first_seen TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (server, name));`);
+    old
+      .prepare(
+        `INSERT INTO pins (server, name, hash, description, status, reasons, first_seen, updated_at)
+         VALUES ('fs', 'write_file', ?, 'Write.', 'pinned', '[]', 'x', 'x')`,
+      )
+      .run(toolHash(writer));
+    old.close();
+    const store = openStore(file);
+    openStore(file).close(); // a second process opening the same store: no duplicate-column error
+    expect(store.pins.stored("fs", "write_file")).toEqual({ status: "pinned" });
+    expect(store.pins.check("fs", writer).status).toBe("ok");
+    expect(store.pins.stored("fs", "write_file")?.def?.annotations).toEqual({ destructiveHint: true });
   });
 });
 

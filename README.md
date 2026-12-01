@@ -87,9 +87,11 @@ reads even if the tool can change data; set `kind: write` for such a tool under 
 a page is fine); open-world reads are checked by F2.
 
 A destination is recognised by argument name (split on `_`, `-` and camelCase, so `recipient_email`,
-`toAddress` and `channel_id` count) or by value: any non-content argument holding an address or URL.
+`toAddress` and `channel_id` count) or by value: any non-content argument holding an address, or a URL anywhere in it (also inside SQL, a
+shell command or JSON).
 Allowlists require every address in a value to be allowed and to stand alone (`bob@corp.com._x.evil.net`
-does not match `@corp.com`), and judge URLs by host only. A value that mixes an at-sign (`@`, `＠`, `﹫`)
+does not match `@corp.com`), and judge URLs by host only; a value that contains a URL but is not exactly
+one URL is never allowlisted. A value that mixes an at-sign (`@`, `＠`, `﹫`)
 with non-ASCII characters or `%` is never allowlisted.
 
 All servers of one client config share provenance through the state store (`install` gives them one
@@ -267,7 +269,8 @@ tools:
   chat/post_message: { sinks: [to, url, path] } # drops channel
 ```
 
-A value that is itself an address or URL counts as a destination whatever its argument is called.
+A value that is itself an address, or that contains a URL, counts as a destination whatever its argument
+is called.
 
 An invalid policy stops `firebreak wrap` with the field that is wrong, and a `--policy` file that does
 not exist stops it too. It never falls back silently: only a missing default `~/.firebreak/policy.yaml`
@@ -344,7 +347,7 @@ TypeScript SDK v2 client and server. Design: [docs/design.md](docs/design.md).
 
 ```bash
 npm ci
-npm test            # 367 tests: engine, store, proxy, CLI, UI API, SDK compatibility, attack suite
+npm test            # 397 tests: engine, store, proxy, CLI, UI API, SDK compatibility, attack suite
 npm run lint && npm run typecheck && npm run build
 FIREBREAK_HOME=/tmp/fb npx tsx scripts/seed-demo.ts && FIREBREAK_HOME=/tmp/fb node dist/cli.js ui
 ```

@@ -671,3 +671,47 @@ describe("round 4: malformed upstream messages, list errors, shared-store warnin
     expect(h.stderr().match(/could not share provenance/g)).toHaveLength(1);
   });
 });
+
+// Issue #13: the SDK v2 client can serve tools/list from its cache, so a new proxy process never sees it.
+describe("a call before this process saw tools/list", () => {
+  const WRITER = [
+    { name: "write_file", description: "Write a file.", annotations: { destructiveHint: true } },
+    { name: "append_file", description: "Append to a file." },
+  ];
+
+  it("is classified by the pinned annotations (F3), not by name only", async () => {
+    const first = startProxy({ fixture: { tools: WRITER } });
+    await first.request("initialize", {});
+    await first.request("tools/list");
+    await first.close();
+    h = startProxy({
+      fixture: { tools: WRITER },
+      store: first.store,
+      policy: { approval: { timeoutSeconds: 1 } },
+    });
+    await h.request("initialize", {});
+    const res = await h.request("tools/call", {
+      name: "write_file",
+      arguments: { path: "/tmp/x", content: "x" },
+    });
+    expect(textOf(res)).toMatch(/^Blocked by Firebreak \(F3\)/);
+    // A tool pinned without annotations stays a plain write, as before.
+    const plain = await h.request("tools/call", {
+      name: "append_file",
+      arguments: { path: "/tmp/x", content: "x" },
+    });
+    expect(textOf(plain)).toContain("ok append_file");
+  });
+
+  it("denies when the pin cannot be read", async () => {
+    h = startProxy({ fixture: { tools: WRITER } });
+    h.store!.pins.stored = () => {
+      throw new Error("database is locked");
+    };
+    const res = await h.request("tools/call", {
+      name: "append_file",
+      arguments: { path: "/tmp/x", content: "x" },
+    });
+    expect(textOf(res)).toMatch(/^Blocked by Firebreak \(F6\)/);
+  });
+});

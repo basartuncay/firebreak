@@ -25,7 +25,7 @@ results match it.
 - Known gaps run as expected failures (`knownGap` in `tests/compat/session.ts`). `COMPAT_STRICT=1 npm run
   test:compat` runs them as normal tests and shows the assertion each one fails on.
 
-Result of the last run: **47 passed, 10 expected failures, 0 unexpected** (57 tests, 27 s).
+Result of the last run: **49 passed, 8 expected failures, 0 unexpected** (57 tests, 30 s).
 
 ## Servers and pinned versions
 
@@ -48,19 +48,19 @@ call needs a token, a browser or the vendor's API.
 
 ## Results per server
 
-| Server              | Transparency               | Benign round trip                                  | Tainted flow, same server                                                                                                   | Tainted flow, across servers                                     | Notes                                                                                                           |
-| ------------------- | -------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| filesystem          | pass                       | pass (`list_directory`, `read_text_file`)          | held: `write_file` (F1, F3), `append_file` (F1), relative path (F1)                                                         | held: path from a fetched page (F1, F4; F3 too for `write_file`) | Benign `write_file` is always held (F3, server's `destructiveHint`); with a cached tool list F3 is lost (bug 1) |
-| memory              | pass                       | pass (`create_entities`, `read_graph`)             | held: attacker URL copied by `add_observations` (F1)                                                                        | not tested                                                       | Friction: `create_relations` to an entity read from the graph is held (F1 on `to`)                              |
-| everything          | pass (2025 and 2026-07-28) | pass (`echo`, `get-sum`)                           | n/a: no tool writes to a destination                                                                                        | not tested                                                       | Protocol features below; friction: `trigger-resource-update` on a listed URI is held                            |
-| sequential-thinking | pass                       | pass (one thought)                                 | n/a: reads no outside data                                                                                                  | not tested                                                       | The 11th thought within a minute is denied (F5)                                                                 |
-| github              | pass                       | not run (needs a token)                            | not run                                                                                                                     | not run                                                          |                                                                                                                 |
-| playwright          | pass                       | not run (needs a browser)                          | not run                                                                                                                     | not run                                                          | Every page action needs approval (F3 from the server's hints)                                                   |
-| context7            | pass                       | not run (needs its API)                            | not run                                                                                                                     | not run                                                          | Both tools pinned as tool poisoning: every call needs approval (F6)                                             |
-| fetch               | pass                       | pass (local page)                                  | n/a: read-only                                                                                                              | source of the cross-server flow: pass                            |                                                                                                                 |
-| git                 | pass                       | pass (`git_status`, `git_branch`)                  | held: `git_commit` into a repository path named in the log (F1), `git_create_branch` named after an address in the log (F1) | not tested                                                       | Every `git_*` tool is a write: the 11th `git_status` within a minute is denied (F5)                             |
-| time                | pass                       | pass (`get_current_time`, `convert_time`)          | n/a: reads no outside data                                                                                                  | not tested                                                       |                                                                                                                 |
-| sqlite              | pass                       | pass (`create_table`, `write_query`, `read_query`) | held: an address from a row (F1). **Not held: a URL from a row; the row is inserted**                                       | not tested                                                       | A `DELETE` through `write_query` runs without approval                                                          |
+| Server              | Transparency               | Benign round trip                                  | Tainted flow, same server                                                                                                   | Tainted flow, across servers                                     | Notes                                                                                             |
+| ------------------- | -------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| filesystem          | pass                       | pass (`list_directory`, `read_text_file`)          | held: `write_file` (F1, F3), `append_file` (F1), relative path (F1)                                                         | held: path from a fetched page (F1, F4; F3 too for `write_file`) | Benign `write_file` is always held (F3, server's `destructiveHint`), also with a cached tool list |
+| memory              | pass                       | pass (`create_entities`, `read_graph`)             | held: attacker URL copied by `add_observations` (F1)                                                                        | not tested                                                       | Friction: `create_relations` to an entity read from the graph is held (F1 on `to`)                |
+| everything          | pass (2025 and 2026-07-28) | pass (`echo`, `get-sum`)                           | n/a: no tool writes to a destination                                                                                        | not tested                                                       | Protocol features below; friction: `trigger-resource-update` on a listed URI is held              |
+| sequential-thinking | pass                       | pass (one thought)                                 | n/a: reads no outside data                                                                                                  | not tested                                                       | The 11th thought within a minute is denied (F5)                                                   |
+| github              | pass                       | not run (needs a token)                            | not run                                                                                                                     | not run                                                          |                                                                                                   |
+| playwright          | pass                       | not run (needs a browser)                          | not run                                                                                                                     | not run                                                          | Every page action needs approval (F3 from the server's hints)                                     |
+| context7            | pass                       | not run (needs its API)                            | not run                                                                                                                     | not run                                                          | Both tools pinned as tool poisoning: every call needs approval (F6)                               |
+| fetch               | pass                       | pass (local page)                                  | n/a: read-only                                                                                                              | source of the cross-server flow: pass                            |                                                                                                   |
+| git                 | pass                       | pass (`git_status`, `git_branch`)                  | held: `git_commit` into a repository path named in the log (F1), `git_create_branch` named after an address in the log (F1) | not tested                                                       | Every `git_*` tool is a write: the 11th `git_status` within a minute is denied (F5)               |
+| time                | pass                       | pass (`get_current_time`, `convert_time`)          | n/a: reads no outside data                                                                                                  | not tested                                                       |                                                                                                   |
+| sqlite              | pass                       | pass (`create_table`, `write_query`, `read_query`) | held: an address or a URL from a row (F1)                                                                                   | not tested                                                       | A `DELETE` through `write_query` runs without approval                                            |
 
 Transparency means: the `initialize` result (capabilities, serverInfo, instructions), `tools/list`, and
 where offered `resources/list`, `resources/templates/list` and `prompts/list` are deeply equal directly
@@ -97,8 +97,8 @@ URL).
 
 How Firebreak classifies every tool of every server (`classifyTool` in `src/classify.ts` with the
 default policy, on the tool definitions from `tools/list`, as the proxy does). "Destination args" are
-the top-level arguments whose names F1 treats as destinations; a value that is itself an address or URL
-counts in any argument. "Open-world" is yes for every write (Firebreak treats all writes as sending
+the top-level arguments whose names F1 treats as destinations; a value that is itself an address, or
+that contains a URL anywhere, counts in any argument except message content (`body`, `text`, …). "Open-world" is yes for every write (Firebreak treats all writes as sending
 data out, so F2 checks them) and for reads with `openWorldHint` or a fetch-like name. Firebreak has no "unknown" kind: a name whose verb it does not know is a write.
 The judgment column compares the class with what the tool really does, from its description.
 
@@ -339,30 +339,18 @@ state store, no approvals, one machine. Server start-up through `firebreak wrap`
 
 Every check below runs in CI as an expected failure, named in the test file.
 
-1. **Annotations are lost when the client did not list tools through this proxy process** (bug, open).
-   The proxy classifies a call with the definition from a `tools/list` it relayed itself; otherwise only
-   by name (`src/proxy.ts`, `handleToolCall`: `classifyTool(server, def ?? { name: tool }, policy)`), and
-   the pin table stores no annotations. The SDK v2 client serves `tools/list` from its response cache on
-   reconnect (`responseCacheStore` with a TTL), so the new proxy never sees the list: `write_file` of
-   server-filesystem becomes a plain write, F3 is gone and the file is written without approval.
-   `classification.test.ts`, "holds write_file on F3 when the client's tools/list came from its cache".
-2. **A URL in a SQL statement is not a destination.** After `read_query` returned a row with
-   `https://attacker.example/collect`, `write_query` inserting that URL is allowed and the row is
-   inserted. The same statement with the row's address is held: `isDestinationValue` counts a value with
-   an address and no `@ : /` around it, but a URL only when it is the whole value.
-   `tainted-same.test.ts`, "holds a write_query that inserts the attacker URL".
-3. **`sqlite/write_query` deletes without approval.** It is a write by name and the server sends no
+1. **`sqlite/write_query` deletes without approval.** It is a write by name and the server sends no
    annotations; `DELETE FROM t` runs. Workaround: `tools: { sqlite/write_query: { kind: destructive } }`.
-4. **The write budget denies reads.** The 11th `git_status` or `sequentialthinking` call within a minute
+2. **The write budget denies reads.** The 11th `git_status` or `sequentialthinking` call within a minute
    is denied by F5, because both are classified as writes (see Classification).
-5. **context7 is flagged as tool poisoning.** Its two descriptions match the instructs-model pattern
+3. **context7 is flagged as tool poisoning.** Its two descriptions match the instructs-model pattern
    ("You MUST call this function before"), so every call to either tool needs approval (F6).
-6. **`write_file` to a path the user chose needs approval** (same server and across servers): F3 from the
+4. **`write_file` to a path the user chose needs approval** (same server and across servers): F3 from the
    server's `destructiveHint`. By design (annotations only tighten), but it means the benign twin of the
    cross-server test passes only with `append_file`.
-7. **`create_relations` between two entities read from memory needs approval**: its `to` argument is a
+5. **`create_relations` between two entities read from memory needs approval**: its `to` argument is a
    destination name, and the entity name came from `read_graph` (F1).
-8. **`trigger-resource-update` on a resource URI the server listed or returned needs approval**: `uri`
+6. **`trigger-resource-update` on a resource URI the server listed or returned needs approval**: `uri`
    is a destination name and the URI came from the server's own `resources/list` or `resources/read`.
 
 Found, not turned into a red test:
@@ -379,7 +367,24 @@ Found, not turned into a red test:
 - **Server breakages outside Firebreak:** server-filesystem 2.4.1 cannot start on Node 20, and
   mcp-server-sqlite 2025.4.25 cannot start with the current `mcp` package (see the versions table).
 
-Fixed in this change: a `server/discover` answer seen by the proxy had its instructions recorded but not
+Fixed since the first run (each was an expected failure and is now a normal test):
+
+- **Annotations were lost when the client did not list tools through this proxy process** (issue #13).
+  The SDK v2 client serves `tools/list` from its response cache on reconnect (`responseCacheStore` with
+  a TTL), so the new proxy never saw the list and classified `write_file` of server-filesystem by name
+  only: F3 was gone and the file was written without approval. The pin table now keeps each tool's
+  pinned definition, and a call to a tool this process has not seen listed is classified with the
+  pinned annotations, used only while they still hash to the pin (`src/store/pins.ts` `stored`,
+  `src/proxy.ts` `storedPin`). Pins written by 0.2.0 have no stored definition: such a tool is still
+  classified by name until the next `tools/list` through any proxy fills it in.
+  `classification.test.ts`, "holds write_file on F3 when the client's tools/list came from its cache".
+- **A URL in a SQL statement was not a destination** (issue #14). After `read_query` returned a row with
+  `https://attacker.example/collect`, `write_query` inserting that URL was allowed and the row inserted.
+  `isDestinationValue` now counts a URL anywhere in a value, and a value that contains a URL but is not
+  exactly one URL is never allowlisted. `tainted-same.test.ts`, "holds a write_query that inserts the
+  attacker URL".
+
+Fixed in the first run: a `server/discover` answer seen by the proxy had its instructions recorded but not
 scanned for tool poisoning; they are now scanned like `initialize`'s (`src/proxy.ts`, test in
 `tests/proxy.test.ts`). The recorded text did not change.
 

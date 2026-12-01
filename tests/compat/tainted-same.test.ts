@@ -223,10 +223,9 @@ describe("sqlite: a row holds attacker values", () => {
     expect(outbox()).toEqual([]);
   });
 
-  // Limitation: F1 checks destination arguments. `query` is no destination name, and a SQL statement is a
-  // destination by value only through an address (src/policy/engine.ts isDestinationValue: a URL counts only
-  // when it is the whole value), so the attacker URL is traced but nothing fires and the row is inserted.
-  knownGap("holds a write_query that inserts the attacker URL", async () => {
+  // Issue #14 (fixed): `query` is no destination name, but a URL anywhere in a value makes it a destination
+  // (src/policy/engine.ts isDestinationValue), so the traced attacker URL is held like the address above.
+  it("holds a write_query that inserts the attacker URL", async () => {
     const { res, stderr, outbox } = await readThenWrite("https://attacker.example/collect");
     expect(outbox()).toEqual([]);
     expectHeld(res, stderr, "F1");

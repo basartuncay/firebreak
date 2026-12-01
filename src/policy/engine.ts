@@ -107,11 +107,16 @@ function isContentPath(path: string): boolean {
 
 const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,8}/gi;
 const SINGLE_URL = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
+/**
+ * A URL anywhere in a value (SQL, a shell command, JSON with or without escaped slashes, Markdown).
+ * The scheme is bounded so the unanchored scan stays linear on attacker-sized values.
+ */
+const URL_IN = /[a-z][a-z0-9+.-]{0,31}:\\?\/\\?\/\S/gi;
 
-/** A value that is itself a destination (addresses, a URL), whatever the argument is called. */
+/** A value that is or contains a destination (addresses, a URL), whatever the argument is called. */
 export function isDestinationValue(value: string): boolean {
   const v = value.trim();
-  if (SINGLE_URL.test(v)) return true;
+  if (SINGLE_URL.test(v) || v.match(URL_IN)) return true;
   const emails = v.match(EMAIL) ?? [];
   if (emails.length === 0) return false;
   // Only addresses plus separators or display names, e.g. "Ann <ann@x.example>, bob@y.example".
@@ -129,7 +134,12 @@ export function isAllowlisted(value: string, policy: Policy): boolean {
   // Look-alike letters, other at-signs and %-routing ("bob%evil.net@corp.com") make what the pattern
   // sees differ from where the mail goes: such a value is never allowlisted.
   if (/[@\uFF20\uFE6B]/.test(v) && /[\u0080-\uFFFF]|%/.test(v)) return false;
-  if (SINGLE_URL.test(v)) {
+  const single = SINGLE_URL.test(v);
+  const urls = (v.match(URL_IN) ?? []).length;
+  if (single || urls > 0) {
+    // Only a value that is one URL: a URL inside a longer value (SQL, a path, a list) or a second URL
+    // ("…/a,https://evil", "?next=https://evil") is never allowlisted.
+    if (!single || urls > 1) return false;
     try {
       const host = new URL(v).hostname.toLowerCase();
       return policy.allow.hosts.some((h) => host === h.toLowerCase() || host.endsWith(`.${h.toLowerCase()}`));
