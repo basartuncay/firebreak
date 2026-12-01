@@ -440,6 +440,9 @@ export function runProxy(opts: ProxyOptions): Promise<number> {
         // the model like a tool result. An empty one (ping) records nothing.
         recordOutput({ server, tool: method, callId: k, label: trust }, output());
       }
+      // Protocol 2026-07-28 replaces initialize with server/discover, whose answer carries the instructions.
+      if (method === "server/discover" && typeof msg.result?.instructions === "string")
+        flagInstructions(msg.result.instructions);
     }
     toClient(msg);
   }
@@ -447,6 +450,10 @@ export function runProxy(opts: ProxyOptions): Promise<number> {
   /** The server's initialize instructions are read by the model like a tool description. */
   function inspectInstructions(text: string) {
     recordList("initialize", text);
+    flagInstructions(text);
+  }
+
+  function flagInstructions(text: string) {
     const reasons = scanDescription(text);
     if (reasons.length === 0) return;
     instructionsSuspicious = true;

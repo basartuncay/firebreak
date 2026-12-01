@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A compatibility matrix against eleven real third-party MCP servers (`npm run test:compat`, its own CI
+  job, results in [docs/compatibility.md](docs/compatibility.md)). Connections are transparent for all
+  eleven; ten checks fail on known gaps, each listed there with its reason, two of them bugs that are
+  still open.
+
+### Security
+
+- The instructions in a `server/discover` answer (protocol 2026-07-28) are scanned for tool poisoning
+  like the instructions of `initialize`. Before, they were recorded but not scanned.
+
 ## 0.2.0 (2026-12-01)
 
 Security release. Every user of 0.1.1 should upgrade: the entries under Security describe ways around

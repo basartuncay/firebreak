@@ -194,6 +194,9 @@ agent: [docs/results.md](docs/results.md)):
 | Benign tasks allowed | **9 of 10** (90%)                 |
 | Model in the loop    | none: the replay is deterministic |
 
+Against eleven real third-party MCP servers: [docs/compatibility.md](docs/compatibility.md), including the
+checks that fail today.
+
 These numbers come from a corpus written by Firebreak's author, and the benign set is small. A comparison
 with other runtime guards on an external dataset is [pre-registered](docs/benchmark-preregistration.md) and
 has not been run yet.
