@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-01)
+
+Security release. Two ways around the checks, found by running Firebreak against real MCP servers, are
+fixed; both are in 0.2.0. Upgrade from 0.2.0 needs no steps: the store gains two columns on first open.
 
 ### Added
 
