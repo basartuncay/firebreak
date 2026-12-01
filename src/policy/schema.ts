@@ -67,8 +67,12 @@ export function parsePolicy(text: string): Policy {
   return result.data as Policy;
 }
 
-/** Missing file means built-in defaults; a broken file is an error, never a silent fallback. */
-export function loadPolicy(file?: string): Policy {
+/**
+ * A missing default file means built-in defaults; a broken file, or a missing file the user named
+ * explicitly (`explicit`), is an error, never a silent fallback.
+ */
+export function loadPolicy(file?: string, explicit = false): Policy {
+  if (explicit && (!file || !existsSync(file))) throw new PolicyError(`${file}: policy file not found`);
   if (!file || !existsSync(file)) return structuredClone(DEFAULT_POLICY);
   try {
     return parsePolicy(readFileSync(file, "utf8"));

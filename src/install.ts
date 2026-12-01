@@ -1,5 +1,6 @@
-import { copyFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { chmodSync, copyFileSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 export type Client = "claude-desktop" | "claude-code" | "cursor";
 export const CLIENTS: Client[] = ["claude-desktop", "claude-code", "cursor"];
@@ -9,6 +10,7 @@ const PACKAGE = "mcp-firebreak";
 interface ServerEntry {
   command?: string;
   args?: string[];
+  env?: Record<string, string>;
   url?: string;
   [key: string]: unknown;
 }
@@ -37,27 +39,46 @@ function isWrapped(entry: ServerEntry): boolean {
   );
 }
 
-/** Rewrites every stdio server entry to run behind `firebreak wrap`; keeps env and other fields. */
+/**
+ * The provenance group for every server of one config file: the client may start each wrapped server
+ * from a different parent process (npx does), so the default group would split them apart.
+ */
+export const configGroup = (file: string): string =>
+  `fbcfg-${createHash("sha256").update(resolve(file)).digest("hex").slice(0, 16)}`;
+
+/**
+ * Rewrites every stdio server entry to run behind `firebreak wrap`; keeps env and other fields. With a
+ * group, adds FIREBREAK_GROUP to each wrapped entry's env (unless the entry already sets one), also to
+ * entries an older version wrapped without it ("grouped"); nothing else of those is changed.
+ */
 export function planInstall(
   config: Config,
   launcher: Launcher = NPX_LAUNCHER,
-): { config: Config; wrapped: string[]; skipped: string[] } {
+  group?: string,
+): { config: Config; wrapped: string[]; skipped: string[]; grouped: string[] } {
   const wrapped: string[] = [];
   const skipped: string[] = [];
+  const grouped: string[] = [];
   const servers = config.mcpServers ?? {};
   for (const [name, entry] of Object.entries(servers)) {
+    if (typeof entry?.command === "string" && isWrapped(entry) && group && !entry.env?.FIREBREAK_GROUP) {
+      servers[name] = { ...entry, env: { ...entry.env, FIREBREAK_GROUP: group } };
+      grouped.push(name);
+      continue;
+    }
     if (typeof entry?.command !== "string" || isWrapped(entry)) {
       skipped.push(name);
       continue;
     }
     servers[name] = {
       ...entry,
+      ...(group && !entry.env?.FIREBREAK_GROUP ? { env: { ...entry.env, FIREBREAK_GROUP: group } } : {}),
       command: launcher.command,
       args: [...launcher.args, "wrap", `--name=${name}`, "--", entry.command, ...(entry.args ?? [])],
     };
     wrapped.push(name);
   }
-  return { config, wrapped, skipped };
+  return { config, wrapped, skipped, grouped };
 }
 
 /** Inverse of planInstall: the original command and args are everything after "--". */
@@ -70,6 +91,12 @@ export function planUninstall(config: Config): { config: Config; restored: strin
     if (sep < 0 || sep === args.length - 1) continue;
     const [command, ...rest] = args.slice(sep + 1) as [string, ...string[]];
     const { args: _old, ...others } = entry;
+    // Only the group value install wrote; an env that held nothing else was added by install too.
+    if (others.env?.FIREBREAK_GROUP?.startsWith("fbcfg-")) {
+      const { FIREBREAK_GROUP: _group, ...env } = others.env;
+      if (Object.keys(env).length > 0) others.env = env;
+      else delete others.env;
+    }
     config.mcpServers![name] = rest.length ? { ...others, command, args: rest } : { ...others, command };
     restored.push(name);
   }
@@ -80,7 +107,7 @@ export function applyToFile(
   file: string,
   mode: "install" | "uninstall",
   opts: { dryRun: boolean; launcher?: Launcher },
-): { changed: string[]; backup?: string } {
+): { changed: string[]; grouped: string[]; backup?: string } {
   const text = readFileSync(file, "utf8");
   let config: Config;
   try {
@@ -90,16 +117,22 @@ export function applyToFile(
       `${file} is not valid JSON (${(error as Error).message}); fix it first, nothing was changed`,
     );
   }
-  const changed =
-    mode === "install" ? planInstall(config, opts.launcher).wrapped : planUninstall(config).restored;
-  if (opts.dryRun || changed.length === 0) return { changed };
+  const plan =
+    mode === "install"
+      ? planInstall(config, opts.launcher, configGroup(file))
+      : { wrapped: planUninstall(config).restored, grouped: [] };
+  const { wrapped: changed, grouped } = plan;
+  if (opts.dryRun || changed.length + grouped.length === 0) return { changed, grouped };
   const backup = `${file}.firebreak-backup-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   copyFileSync(file, backup);
   // Write next to the file and rename over it, so a crash never leaves a half-written config.
+  // Same mode as the original (configs can hold tokens); "wx" refuses to reuse a file someone planted.
   const temp = `${file}.firebreak-tmp-${process.pid}`;
-  writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`);
+  const fileMode = statSync(file).mode & 0o777;
+  writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, { mode: fileMode, flag: "wx" });
+  chmodSync(temp, fileMode);
   renameSync(temp, file);
-  return { changed, backup };
+  return { changed, grouped, backup };
 }
 
 export function clientConfigPaths(

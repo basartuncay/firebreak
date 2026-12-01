@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { ToolDef } from "../classify.js";
-import { scanDescription } from "../policy/poisoning.js";
+import { scanDescription, toolText } from "../policy/poisoning.js";
 import { canonicalJson } from "./audit.js";
 
 export type PinCheck = "ok" | "new" | "changed" | "suspicious" | "quarantined";
@@ -46,8 +46,22 @@ const fromRow = (r: Row): Pin => ({
   updatedAt: r.updated_at,
 });
 
-/** What the model actually reads about a tool: name, description, input schema. */
+/** What the model reads about a tool and what Firebreak classifies it by: name, text, schema, annotations. */
 export const toolHash = (def: ToolDef): string =>
+  createHash("sha256")
+    .update(
+      canonicalJson({
+        name: def.name,
+        title: def.title ?? null,
+        description: def.description ?? "",
+        inputSchema: def.inputSchema ?? null,
+        annotations: def.annotations ?? null,
+      }),
+    )
+    .digest("hex");
+
+/** The hash Firebreak 0.1.1 and earlier stored, before title and annotations were pinned. */
+const legacyToolHash = (def: ToolDef): string =>
   createHash("sha256")
     .update(
       canonicalJson({
@@ -75,8 +89,26 @@ export class Pins {
       | Row
       | undefined;
 
+    if (row && row.hash !== hash && row.hash === legacyToolHash(def)) {
+      // Pinned by an older version with the same name, description and schema: adopt the new hash.
+      // Title and annotations are seen for the first time, so they get the scan any new pin gets.
+      this.db.prepare("UPDATE pins SET hash = ? WHERE server = ? AND name = ?").run(hash, server, def.name);
+      row.hash = hash;
+      const reasons = scanDescription(toolText(def));
+      if (reasons.length && row.status !== "suspicious") {
+        // Also when quarantined: serving the approved definition again would lift the quarantine below.
+        this.db
+          .prepare(
+            "UPDATE pins SET status = 'suspicious', reasons = ?, pending_hash = NULL, pending_description = NULL, updated_at = ? WHERE server = ? AND name = ?",
+          )
+          .run(JSON.stringify(reasons), now, server, def.name);
+        row.status = "suspicious";
+        row.reasons = JSON.stringify(reasons);
+      }
+    }
+
     if (!row) {
-      const reasons = scanDescription(description);
+      const reasons = scanDescription(toolText(def));
       const status = reasons.length ? "suspicious" : "pinned";
       this.db
         .prepare(
@@ -109,12 +141,20 @@ export class Pins {
       .run(
         hash,
         description,
-        JSON.stringify(["definition-changed", ...scanDescription(description)]),
+        JSON.stringify(["definition-changed", ...scanDescription(toolText(def))]),
         now,
         server,
         def.name,
       );
     return { status: "quarantined", reasons: ["definition-changed"] };
+  }
+
+  /** Stored status of a tool, without its definition (a call can arrive before any tools/list). */
+  status(server: string, name: string): Pin["status"] | undefined {
+    const row = this.db.prepare("SELECT status FROM pins WHERE server = ? AND name = ?").get(server, name) as
+      | { status: Pin["status"] }
+      | undefined;
+    return row?.status;
   }
 
   /** Accept the latest seen definition of a tool as the new pin. */

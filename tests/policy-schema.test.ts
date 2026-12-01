@@ -12,6 +12,12 @@ describe("loadPolicy", () => {
     expect(loadPolicy(join(tmp(), "nope.yaml"))).toEqual(DEFAULT_POLICY);
   });
 
+  it("refuses a missing file that was named explicitly", () => {
+    const file = join(tmp(), "nope.yaml");
+    expect(() => loadPolicy(file, true)).toThrow(PolicyError);
+    expect(() => loadPolicy(file, true)).toThrow(/nope\.yaml/);
+  });
+
   it("merges partial file over defaults", () => {
     const file = join(tmp(), "p.yaml");
     writeFileSync(file, "approval:\n  timeoutSeconds: 5\nallow:\n  recipients: ['@acme.example']\n");

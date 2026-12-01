@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -100,6 +108,50 @@ describe("applyToFile", () => {
     expect(result.changed).toEqual(["github", "files"]);
     expect(readFileSync(file, "utf8")).toBe(JSON.stringify(config));
     expect(readdirSync(dir)).toEqual(["mcp.json"]);
+  });
+
+  it("gives every wrapped entry of one config the same FIREBREAK_GROUP", () => {
+    const dir = mkdtempSync(join(tmpdir(), "firebreak-install-"));
+    const file = join(dir, "mcp.json");
+    writeFileSync(file, JSON.stringify(config));
+    applyToFile(file, "install", { dryRun: false });
+    const servers = JSON.parse(readFileSync(file, "utf8")).mcpServers;
+    const group = servers.github.env.FIREBREAK_GROUP;
+    expect(group).toMatch(/^fbcfg-[0-9a-f]{16}$/);
+    expect(servers.files.env.FIREBREAK_GROUP).toBe(group);
+    expect(servers.github.env.GITHUB_TOKEN).toBe("x");
+    expect(servers.remote.env).toBeUndefined();
+    applyToFile(file, "uninstall", { dryRun: false });
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(config);
+  });
+
+  it("adds the group to entries an older version already wrapped, and only that", () => {
+    const dir = mkdtempSync(join(tmpdir(), "firebreak-install-"));
+    const file = join(dir, "mcp.json");
+    // What 0.1.1 wrote: wrapped entries without FIREBREAK_GROUP.
+    const old = planInstall(structuredClone(config)).config;
+    writeFileSync(file, JSON.stringify(old));
+    const result = applyToFile(file, "install", { dryRun: false });
+    expect(result).toMatchObject({ changed: [], grouped: ["github", "files"] });
+    const servers = JSON.parse(readFileSync(file, "utf8")).mcpServers;
+    expect(servers.github.env.FIREBREAK_GROUP).toMatch(/^fbcfg-/);
+    expect(servers.files.env.FIREBREAK_GROUP).toBe(servers.github.env.FIREBREAK_GROUP);
+    const { env: _g, ...githubRest } = servers.github;
+    const { env: _o, ...oldGithubRest } = old.mcpServers!.github!;
+    expect(githubRest).toEqual(oldGithubRest);
+    expect(servers.remote).toEqual(config.mcpServers.remote);
+    expect(applyToFile(file, "install", { dryRun: false })).toMatchObject({ changed: [], grouped: [] });
+    applyToFile(file, "uninstall", { dryRun: false });
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(config);
+  });
+
+  it.skipIf(process.platform === "win32")("keeps the config file's permissions", () => {
+    const dir = mkdtempSync(join(tmpdir(), "firebreak-install-"));
+    const file = join(dir, "mcp.json");
+    writeFileSync(file, JSON.stringify(config));
+    chmodSync(file, 0o600);
+    applyToFile(file, "install", { dryRun: false });
+    expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
   it("refuses a file that is not JSON", () => {

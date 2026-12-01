@@ -24,7 +24,10 @@ export async function test(argv: string[]): Promise<number> {
     throw new Error(`--format must be text, json or markdown`);
   const dirs = [...(values["no-builtin"] ? [] : [BUILTIN_SCENARIOS]), ...(values.scenarios ?? [])];
   if (dirs.length === 0) throw new Error("no scenarios: drop --no-builtin or pass --scenarios <dir>");
-  const result = runSuite(loadScenarios(dirs), loadPolicy(values.policy ?? policyPath()));
+  const result = runSuite(
+    loadScenarios(dirs),
+    loadPolicy(values.policy ?? policyPath(), values.policy !== undefined),
+  );
   process.stdout.write(`${formatReport(result, format)}\n`);
   return result.misses.length > 0 ? 1 : 0;
 }

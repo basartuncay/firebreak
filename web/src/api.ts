@@ -63,7 +63,7 @@ export interface Stats {
   rules: Record<string, number>;
   pending: number;
   tools: Partial<Record<Pin["status"], number>>;
-  chain?: { ok: true; count: number } | { ok: false; brokenAt: number };
+  chain?: { ok: true; count: number; head: string } | { ok: false; brokenAt: number };
 }
 
 const TOKEN_KEY = "firebreak-token";

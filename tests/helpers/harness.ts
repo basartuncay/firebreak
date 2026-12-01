@@ -42,7 +42,8 @@ export function startProxy(opts: {
   policy?: Partial<Policy>;
   store?: Store | null;
   name?: string;
-  group?: string;
+  /** Pass `group: undefined` to let the proxy pick its group the way the CLI does. */
+  group?: string | undefined;
 }): Harness {
   const dir = mkdtempSync(join(tmpdir(), "firebreak-proxy-"));
   const fixtureFile = join(dir, "fixture.json");
@@ -79,7 +80,7 @@ export function startProxy(opts: {
     stdout,
     stderr,
     approvalPollMs: 20,
-    group: opts.group ?? `test-${Math.random()}`,
+    group: "group" in opts ? opts.group : `test-${Math.random()}`,
   });
 
   let nextId = 1;

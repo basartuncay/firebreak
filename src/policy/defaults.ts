@@ -43,6 +43,13 @@ export const DEFAULT_SINKS = [
   "phone",
   "host",
   "destination",
+  // Payment and account destinations.
+  "iban",
+  "account",
+  "payee",
+  "beneficiary",
+  "receiver",
+  "username",
 ];
 
 export const DEFAULT_POLICY: Policy = {

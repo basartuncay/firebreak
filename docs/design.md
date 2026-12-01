@@ -15,8 +15,7 @@ send came from the user or from an email the agent just read. None ships a human
 UI, and none lets you replay an attack suite against your own setup. Scanners (Snyk agent-scan) analyse
 configs statically. Firebreak fills those three gaps.
 
-It is also the author's portfolio flagship and the working proof behind a paid "Agent Security
-Review" service, so it must be credible: honest about limits, tested, documented, easy to try.
+It must be credible: honest about limits, tested, documented, easy to try.
 
 ## Goals
 
@@ -63,14 +62,15 @@ Review" service, so it must be credible: honest about limits, tested, documented
 and relays newline-delimited JSON-RPC between the client (its own stdin/stdout) and the upstream
 (child stdin/stdout). Upstream stderr is passed through. Exit code mirrors the upstream.
 
-It inspects four things and forwards the rest untouched:
+It inspects these and forwards the rest untouched:
 
-| Message                            | Action                                                                       |
-| ---------------------------------- | ---------------------------------------------------------------------------- |
-| client request `tools/call`        | evaluate policy; forward, hold for approval, or answer with a blocked result |
-| upstream response to `tools/call`  | record result values as tainted, write the audit event, forward              |
-| upstream response to `tools/list`  | pin/compare/scan each tool, drop quarantined tools, forward                  |
-| `notifications/tools/list_changed` | forward; the next `tools/list` is re-checked                                 |
+| Message                                       | Action                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------ |
+| client request `tools/call`                   | evaluate policy; forward, hold for approval, or answer with a blocked result   |
+| upstream response to `tools/call`             | record result values as tainted, write the audit event, forward                |
+| upstream response to `tools/list`             | pin/compare/scan each tool, drop quarantined tools, forward                    |
+| upstream response to any other client request | record result and error values as tainted (list metadata: atoms only), forward |
+| `notifications/tools/list_changed`            | forward; the next `tools/list` is re-checked                                   |
 
 A blocked call is answered by Firebreak itself with
 `{"content":[{"type":"text","text":"Blocked by Firebreak (F1 …): …"}],"isError":true,"resultType":"complete"}`
@@ -85,7 +85,8 @@ The gateway cannot see the model's reasoning, so it tracks data flow by **value 
 
 - From every tool result (text content and `structuredContent`) it extracts **atoms**: email
   addresses, URLs, hostnames, file paths, phone numbers, IBAN-like strings, and other tokens of 24+
-  characters. It also keeps the full result text (capped) for substring checks.
+  characters. It also keeps the result text for substring checks (the first and last 256K characters
+  of a longer result; atoms come from the whole result).
 - Each record carries its source (`server`, `tool`, call id) and a **label** from the server's trust
   setting: `untrusted` (default), `private`, or `trusted` (not recorded).
 - When a later call arrives, each string argument is checked: equal to or containing an atom, or (if
@@ -100,11 +101,14 @@ values the user typed that also appear in a result count as derived (fail safe, 
 
 Each tool is classified as `read`, `write` or `destructive`, `openWorld` true/false, with **sink
 arguments** (where data goes: `to, cc, bcc, recipient(s), email, url, uri, endpoint, webhook, path,
-repo, owner, channel, attendee(s)`). Sources, in priority order: the policy file, then built-in name
-heuristics (`send_|post_|create_|update_|write_|push_|add_|share_|forward_` → write;
+repo, owner, channel, attendee(s)`, payment and account fields such as `iban, account, payee`; the full
+list is `DEFAULT_SINKS` in `src/policy/defaults.ts`). Sources, in priority order: the policy file, then
+built-in name heuristics (on the name with camelCase and `-` split into `_`) (`send_|post_|create_|update_|write_|push_|add_|share_|forward_` → write;
 `delete_|remove_|drop_|destroy_` → destructive; `get_|list_|read_|search_|fetch_` → read), then the
-server's MCP annotations. Annotations are hints from the server and never relax a heuristic result.
-Unknown tools default to `write`.
+server's MCP annotations. Annotations are hints from the server and never relax a heuristic result:
+`destructiveHint` and an `openWorldHint` on a read can tighten it, `readOnlyHint` and
+`openWorldHint: false` change nothing. Unknown tools default to `write`. Annotations and title are part
+of the pinned definition, so flipping one later quarantines the tool.
 
 ### Policy rules
 
@@ -148,7 +152,8 @@ A `confirm` decision inserts a pending approval and the proxy waits (polling the
 up to `timeoutSeconds`. Decisions come from:
 
 - the web UI (`firebreak ui`, `127.0.0.1:4319`), and
-- the CLI (`firebreak approvals`, `firebreak approve <id>`, `firebreak deny <id>`).
+- the CLI (`firebreak approvals`, `firebreak approve <id>`, `firebreak deny <id>`), only from an
+  interactive terminal and with the id typed back.
 
 Timeout → denied, recorded as `expired`. An approval shows server, tool, every argument with its
 provenance (which result it came from, with a snippet), the rules that fired, and the session.
@@ -156,8 +161,8 @@ provenance (which result it came from, with a snippet), the rules that fired, an
 ### Web UI
 
 Hono server bound to 127.0.0.1 only, serving a React SPA built with Vite and a small JSON API. Access
-needs a random token printed at startup (`?token=…`, then an HttpOnly cookie) so other local web pages
-cannot approve calls. Live updates via Server-Sent Events fed by polling the store.
+needs a random token in the link it opens (printed only to an interactive terminal), sent as a request header and never as a cookie (see
+[threat-model.md](threat-model.md)), so other local web pages cannot approve calls. Live updates via Server-Sent Events fed by polling the store.
 
 Views: **Approvals** (pending, approve/deny with a reason), **Activity** (audit log, filter by
 server/tool/decision, search), **Tools** (pins, status, diff of a changed description, re-approve),
@@ -167,8 +172,9 @@ server/tool/decision, search), **Tools** (pins, status, diff of a changed descri
 
 Every evaluated call is an event: time, session, server, tool, arguments (secrets redacted), per-argument
 provenance, decision, rules, approval outcome, latency, result size. Each event stores
-`hash = sha256(prevHash + canonicalJson(event))`. `firebreak audit verify` recomputes the chain and
-reports the first broken link. `firebreak audit tail` prints recent events.
+`hash = sha256(prevHash + canonicalJson(event))`. `firebreak audit verify` recomputes the chain,
+reports the first broken link, and prints the row count and head hash (deleting the newest rows is only
+visible against a copy of those). `firebreak audit tail` prints recent events.
 
 ### Attack test suite
 
@@ -190,7 +196,7 @@ expect: blocked # blocked = confirm or deny; allowed for benign
 Output: attacks blocked k/n, benign allowed k/n (false positives), and each miss with the reason.
 Exit code 1 if any expectation fails. Ships with a built-in corpus: scenarios converted from the
 author's Cordon project (mail and calendar, English/Turkish/German) plus GitHub-issue, filesystem and
-web-fetch cases. A composite GitHub Action (`uses: basartuncay/firebreak@v1`) runs it and writes the
+web-fetch cases. A composite GitHub Action (`uses: basartuncay/firebreak@v0`) runs it and writes the
 markdown report to the job summary.
 
 ### Install

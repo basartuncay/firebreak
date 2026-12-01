@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import type { ToolInfo } from "../classify.js";
-import type { TaintMemory, TaintSource } from "../provenance/taint.js";
+import { MAX_ATOMS_PER_RESULT, type TaintMemory, type TaintSource } from "../provenance/taint.js";
 import type { BudgetCounter } from "./budget.js";
 import type { Decision, Policy } from "./defaults.js";
 import { findSecrets } from "./secrets.js";
@@ -120,11 +120,15 @@ export function isDestinationValue(value: string): boolean {
 
 /**
  * Every destination in the value must be allowed. A list with one allowed address, a URL that merely
- * ends in "@allowed.com", or a path that escapes an allowed folder with ".." is not allowlisted.
+ * ends in "@allowed.com", an address that only starts with an allowed one, a value mixing an at-sign
+ * with non-ASCII or "%", or a path that escapes an allowed folder with ".." is not allowlisted.
  */
 export function isAllowlisted(value: string, policy: Policy): boolean {
   const v = value.trim();
   const lower = v.toLowerCase();
+  // Look-alike letters, other at-signs and %-routing ("bob%evil.net@corp.com") make what the pattern
+  // sees differ from where the mail goes: such a value is never allowlisted.
+  if (/[@\uFF20\uFE6B]/.test(v) && /[\u0080-\uFFFF]|%/.test(v)) return false;
   if (SINGLE_URL.test(v)) {
     try {
       const host = new URL(v).hostname.toLowerCase();
@@ -135,7 +139,18 @@ export function isAllowlisted(value: string, policy: Policy): boolean {
   }
   const emails = lower.match(EMAIL) ?? [];
   if (emails.length > 0) {
-    if (/[:/]/.test(lower.replace(EMAIL, ""))) return false;
+    // Same leftover test as isDestinationValue, plus quotes: '"bob@corp.com"@evil.net' is not bob@corp.com.
+    if (/[@:/"]/.test(lower.replace(EMAIL, ""))) return false;
+    // Each address must stand alone: "bob@corp.com._x.evil.net" only starts with an allowed address.
+    for (const m of lower.matchAll(EMAIL)) {
+      const before = lower[m.index - 1];
+      const after = lower[m.index + m[0].length];
+      if (
+        (before !== undefined && !/[\s,;<(]/.test(before)) ||
+        (after !== undefined && !/[\s,;>)]/.test(after))
+      )
+        return false;
+    }
     return emails.every((email) =>
       policy.allow.recipients.some((r) => {
         const rule = r.toLowerCase();
@@ -159,6 +174,7 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${escaped.replace(/\0/g, ".*")}$`);
 }
 
+const LOST = `some addresses and identifiers read in this session could not be kept (a result had more than ${MAX_ATOMS_PER_RESULT}, or the archive was full), so they cannot be traced`;
 const short = (s: string, n = 60): string => (s.length > n ? `${s.slice(0, n)}…` : s);
 const where = (s: TaintSource): string => `${s.server}/${s.tool}`;
 
@@ -191,13 +207,14 @@ export function evaluate(
     findings.push({
       rule: "F6",
       decision: "deny",
-      message: `tool ${tool.server}/${tool.name} changed its definition since it was approved; re-approve it with "firebreak tools approve ${tool.server}/${tool.name}"`,
+      // No command here: this text goes to the agent, which may have a shell and the CLI.
+      message: `tool ${tool.server}/${tool.name} changed its definition since it was approved; a person has to re-approve it in Firebreak`,
     });
   } else if (ctx.toolStatus === "suspicious") {
     findings.push({
       rule: "F6",
       decision: policy.rules.F6poisoning,
-      message: `tool ${tool.server}/${tool.name} has a description that addresses the model (possible tool poisoning)`,
+      message: `tool ${tool.server}/${tool.name} has a description or server instructions that address the model (possible tool poisoning)`,
     });
   }
 
@@ -215,6 +232,20 @@ export function evaluate(
         argPath: p.path,
         message: `argument "${p.path}" (${short(p.value)}) came from untrusted output of ${where(untrusted[0]!)}, not from you`,
       });
+    }
+    if (ctx.taint.overflowed) {
+      // Not every atom was kept: a destination that is not allowlisted may be one.
+      const flagged = new Set(findings.map((f) => f.argPath));
+      for (const leaf of leaves) {
+        if (flagged.has(leaf.path) || !isSink(leaf.path, leaf.value) || isAllowlisted(leaf.value, policy))
+          continue;
+        findings.push({
+          rule: "F1",
+          decision: policy.rules.F1,
+          argPath: leaf.path,
+          message: `argument "${leaf.path}" (${short(leaf.value)}) may come from untrusted output: ${LOST}`,
+        });
+      }
     }
   }
 
@@ -264,6 +295,15 @@ export function evaluate(
         argPath: crossing.path,
         message: `data read from ${where(from)} flows into a write on another server (${tool.server}/${tool.name})`,
       });
+    } else if (ctx.taint.overflowed) {
+      const leaf = leaves.find((l) => isSink(l.path, l.value) && !isAllowlisted(l.value, policy));
+      if (leaf)
+        findings.push({
+          rule: "F4",
+          decision: policy.rules.F4,
+          argPath: leaf.path,
+          message: `argument "${leaf.path}" (${short(leaf.value)}) may carry data read from another server: ${LOST}`,
+        });
     }
 
     const { maxWritesPerSession, maxWritesPerMinute } = policy.budgets;

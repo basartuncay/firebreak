@@ -7,5 +7,8 @@ without `firebreak audit verify` noticing, please report it privately through
 instead of opening a public issue.
 
 Known, documented limits (see `docs/threat-model.md`) are not vulnerabilities: paraphrased or encoded
-values, attack text inside a message to a legitimate recipient, and value substitution in
-non-destination fields. Ideas for closing them are welcome as regular issues.
+values, attack text inside a message to a legitimate recipient, value substitution in
+non-destination fields, and anything done by code running as your user, including an agent with an
+unrestricted shell (the CLI's interactive-terminal check raises the bar for it but is not a boundary),
+or deleting the newest audit rows (compare `firebreak audit verify`'s count and head hash with a copy).
+Ideas for closing them are welcome as regular issues.

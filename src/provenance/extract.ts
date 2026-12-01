@@ -8,7 +8,7 @@ const PATTERNS: RegExp[] = [
   /\b(?:https?|ftp|wss?):\/\/[^\s"'<>)\]]{1,2048}/gi, // URL
   /(?:^|[\s"'(=])((?:~|\/)[\w.-]{0,255}(?:\/[\w.-]{1,255}){1,32})/g, // absolute or home path (captured)
   /\+?\d[\d\s().-]{7,40}\d/g, // phone-like
-  /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g, // IBAN-like
+  /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, // IBAN-like, any case: atoms are stored lower-cased and read back
 ];
 
 const TOKEN_SPLIT = /[^A-Za-z0-9_\-+/=.]+/;
@@ -43,18 +43,25 @@ export function extractAtoms(text: string): string[] {
   return [...atoms];
 }
 
-/** Text the model saw from a tool result: text blocks, embedded resource text, structured content. */
+/**
+ * Text the model may see in a result (tool result, resource, prompt, error): every string and number
+ * leaf, whatever field it is in. Only binary payloads (base64 `blob`, image and audio `data`) are skipped.
+ */
 export function resultText(result: unknown): string {
-  if (result == null || typeof result !== "object") return "";
-  const r = result as { content?: unknown; structuredContent?: unknown };
   const parts: string[] = [];
-  if (Array.isArray(r.content)) {
-    for (const block of r.content as any[]) {
-      if (typeof block?.text === "string") parts.push(block.text);
-      if (typeof block?.resource?.text === "string") parts.push(block.resource.text);
+  const walk = (v: unknown): void => {
+    if (typeof v === "string") parts.push(v);
+    else if (typeof v === "number" && Number.isFinite(v)) parts.push(String(v));
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      const binary = (v as { type?: unknown }).type === "image" || (v as { type?: unknown }).type === "audio";
+      for (const [k, child] of Object.entries(v)) {
+        if (k === "blob" || (binary && k === "data")) continue;
+        walk(child);
+      }
     }
-  }
-  if (r.structuredContent !== undefined) parts.push(JSON.stringify(r.structuredContent));
+  };
+  if (result != null && typeof result === "object") walk(result);
   return parts.join("\n");
 }
 

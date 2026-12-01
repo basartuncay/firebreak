@@ -11,6 +11,13 @@ import { redactDeep } from "../src/policy/secrets.js";
 import { TaintMemory } from "../src/provenance/taint.js";
 import { openStore } from "../src/store/db.js";
 
+if (!process.env.FIREBREAK_HOME) {
+  // Demo rows in the real state directory would mix with the user's actual audit log and approvals.
+  process.stderr.write(
+    "seed-demo: set FIREBREAK_HOME to a scratch directory, e.g. FIREBREAK_HOME=/tmp/fb-demo\n",
+  );
+  process.exit(1);
+}
 const store = openStore();
 const policy = structuredClone(DEFAULT_POLICY);
 const taint = new TaintMemory();

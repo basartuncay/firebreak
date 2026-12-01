@@ -165,7 +165,11 @@ export class Audit {
     return (this.db.prepare(sql).all(...params, Math.min(q.limit ?? 100, 1000)) as Row[]).map(fromRow);
   }
 
-  verify(): { ok: true; count: number } | { ok: false; brokenAt: number } {
+  /**
+   * Detects edited or deleted rows inside the chain. Deleting the newest rows, or recomputing the whole
+   * chain, is not detectable from the file alone: compare `head` and `count` with a copy kept elsewhere.
+   */
+  verify(): { ok: true; count: number; head: string } | { ok: false; brokenAt: number } {
     let prev = GENESIS;
     let count = 0;
     for (const row of this.db.prepare("SELECT * FROM events ORDER BY id").iterate() as Iterable<Row>) {
@@ -176,7 +180,7 @@ export class Audit {
       prev = event.hash;
       count += 1;
     }
-    return { ok: true, count };
+    return { ok: true, count, head: prev };
   }
 
   /** Counts per decision and per fired rule for events at or after `sinceIso`. */

@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import { dbPath } from "../paths.js";
@@ -86,9 +86,16 @@ export interface Store {
 
 /** One SQLite file shared by every proxy process and the UI; WAL lets them read and write concurrently. */
 export function openStore(file: string = dbPath()): Store {
-  mkdirSync(dirname(file), { recursive: true });
+  // The database holds copies of tool output and the approval queue: owner-only, also when it exists.
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  chmodSync(dirname(file), 0o700);
+  if (!existsSync(file)) writeFileSync(file, "", { mode: 0o600 });
+  chmodSync(file, 0o600);
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
+  // SQLite creates -wal and -shm with the database's mode; files left by older versions are fixed here.
+  for (const extra of [`${file}-wal`, `${file}-shm`]) if (existsSync(extra)) chmodSync(extra, 0o600);
+  db.pragma("secure_delete = ON");
   db.pragma("busy_timeout = 5000");
   db.pragma("foreign_keys = ON");
   db.exec(MIGRATION_1);
