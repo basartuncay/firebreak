@@ -1,0 +1,22 @@
+node_modules/
+dist/
+web/dist/
+coverage/
+*.log
+.DS_Store
+.env
+docs/artifacts/
+
+# local secrets, agent notes and audit state (never part of the public repo)
+.env.*
+!.env.example
+/CLAUDE.md
+CLAUDE.local.md
+.claude/
+.preview/
+docs/plan.md
+*.db
+*.db-wal
+*.db-shm
+*.firebreak-backup-*
+*.pem
