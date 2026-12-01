@@ -36,6 +36,7 @@
     "build": "tsc -p tsconfig.build.json && node -e \"require('fs').chmodSync('dist/cli.js', 0o755)\" && vite build --config web/vite.config.ts",
     "build:web": "vite build --config web/vite.config.ts",
     "test": "vitest run",
+    "test:compat": "vitest run --config tests/compat/vitest.config.ts",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit && tsc -p web --noEmit",
