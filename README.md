@@ -368,6 +368,10 @@ Firebreak's provenance idea follows [CaMeL](https://arxiv.org/abs/2503.18813) an
 [Cordon](https://github.com/basartuncay/Cordon) is the author's earlier research prototype with a full
 privileged/quarantined design and the attack corpus reused here.
 
+## Feedback
+
+If this was useful to you, a ⭐ on GitHub helps others find it. Bug reports, questions and results that disagree with mine are welcome as [issues](https://github.com/basartuncay/firebreak/issues).
+
 ## License
 
 MIT
