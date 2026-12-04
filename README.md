@@ -93,7 +93,11 @@ Allowlists require every address in a value to be allowed and to stand alone (`b
 does not match `@corp.com`), and judge URLs by host only; a value that contains a URL but is not exactly
 one URL is never allowlisted, and neither is a value that holds an address together with anything
 besides addresses, display names and separators. A value that mixes an at-sign (`@`, `＠`, `﹫`)
-with non-ASCII characters or `%` is never allowlisted.
+with non-ASCII characters or `%` is never allowlisted. F4 honours the allowlist only for arguments whose
+own key names a destination (`to`, `to[0]`, `recipients[0].email`, `toAddress`, `repo_url`; not `to.memo`,
+`recipients[0].name` or `email_msg`): an allowlisted address in a message body or any other argument does
+not clear the text around it. An email's display name is visible to every recipient (cc), not only the
+allowlisted one, so copied text in a name field is held as well.
 
 All servers of one client config share provenance through the state store (`install` gives them one
 `FIREBREAK_GROUP`), so data read through one server is recognised when it is written through another.
