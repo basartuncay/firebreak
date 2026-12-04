@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- F4 (data crossing from one server to another) is no longer skipped for a value that merely ends in an
+  allowlisted address (#23). Copied plain text with an allowlisted address appended (`<copied text>
+  bob@corp.com`) counted as allowlisted, because the words looked like a display name, so F4 did not fire
+  for that argument. The allowlist now exempts an argument from F4 only when the argument is a destination
+  by name (`to`, `url`, `recipients`, …). Attack suite and benign set unchanged: 63 of 73 blocked, 158
+  of 220 allowed, 169 of 220 with the example allowlist.
+
 ## 0.2.2 (2026-12-01)
 
 Security release. One more way around the checks is fixed (an email address inside a longer argument),

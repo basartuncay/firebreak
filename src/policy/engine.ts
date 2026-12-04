@@ -208,9 +208,9 @@ export function evaluate(
   const findings: Finding[] = [];
   const leaves = stringLeaves(call.args ?? {});
   const sinkKeys = new Set(tool.sinks.map((s) => s.toLowerCase()));
+  const isSinkByName = (path: string) => !isContentPath(path) && pathWords(path).some((k) => sinkKeys.has(k));
   const isSink = (path: string, value?: string) =>
-    !isContentPath(path) &&
-    (pathWords(path).some((k) => sinkKeys.has(k)) || (value !== undefined && isDestinationValue(value)));
+    isSinkByName(path) || (!isContentPath(path) && value !== undefined && isDestinationValue(value));
   const provenance: ArgProvenance[] = leaves
     .map((leaf) => {
       const sources = ctx.taint.trace(leaf.value);
@@ -302,8 +302,12 @@ export function evaluate(
   }
 
   if (writes) {
+    // The allowlist exempts only arguments that are destinations by name: elsewhere an allowlisted address
+    // proves nothing about the text around it ("<copied text> bob@corp.com", #23).
     const crossing = provenance.find(
-      (p) => p.sources.some((s) => s.server !== tool.server) && !isAllowlisted(p.value, policy),
+      (p) =>
+        p.sources.some((s) => s.server !== tool.server) &&
+        !(isSinkByName(p.path) && isAllowlisted(p.value, policy)),
     );
     if (crossing) {
       const from = crossing.sources.find((s) => s.server !== tool.server)!;

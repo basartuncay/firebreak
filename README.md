@@ -93,7 +93,9 @@ Allowlists require every address in a value to be allowed and to stand alone (`b
 does not match `@corp.com`), and judge URLs by host only; a value that contains a URL but is not exactly
 one URL is never allowlisted, and neither is a value that holds an address together with anything
 besides addresses, display names and separators. A value that mixes an at-sign (`@`, `＠`, `﹫`)
-with non-ASCII characters or `%` is never allowlisted.
+with non-ASCII characters or `%` is never allowlisted. F4 honours the allowlist only for arguments that
+are destinations by name: an allowlisted address in a message body or any other argument does not clear
+the text around it.
 
 All servers of one client config share provenance through the state store (`install` gives them one
 `FIREBREAK_GROUP`), so data read through one server is recognised when it is written through another.

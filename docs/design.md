@@ -123,7 +123,9 @@ Every rule yields `allow`, `confirm` or `deny`; the strictest wins. Rule actions
 | F5 budgets                  | more than `maxWritesPerSession` (50) or `maxWritesPerMinute` (10) writes                                                                                                                                                  | deny           |
 | F6 tool integrity           | tool definition changed since pinned → tool hidden and calls denied until re-approved; description matches poisoning patterns (instructions to the model, hidden Unicode, references to credentials) → calls need confirm | deny / confirm |
 
-Allowlists: `allow.recipients` (exact addresses or `@domain`), `allow.hosts`, `allow.paths` (glob).
+Allowlists: `allow.recipients` (exact addresses or `@domain`), `allow.hosts`, `allow.paths` (glob). F1 skips an
+allowlisted value in any sink argument; F4 only in an argument that is a sink by name, because elsewhere an
+allowlisted address says nothing about the text around it.
 
 ### Policy file
 
