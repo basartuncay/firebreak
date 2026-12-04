@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 (2026-12-04)
+
+Security release. Two more ways around the checks are fixed: a repository named as `owner/repo` in
+untrusted text (#21), and copied text that ends in an allowlisted address (#23). Both found by our own
+review. Upgrade from 0.2.2 needs no steps; four benign GitHub tasks that were allowed only because of #21
+are now held for approval.
 
 ### Security
 
