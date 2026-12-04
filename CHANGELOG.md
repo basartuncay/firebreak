@@ -10,6 +10,15 @@
   A slash now ends a word, which also covers a name inside a URL path. Attack suite: 64 of 74 blocked (one
   new attack for this case, held). Benign tasks: four GitHub tasks that name a repository the agent read
   about are now held (154 of 220 allowed, was 158); they were allowed only because of this bug.
+- F4 (data crossing from one server to another) is no longer skipped for a value that merely ends in an
+  allowlisted address (#23). Copied plain text with an allowlisted address appended (`<copied text>
+  bob@corp.com`) counted as allowlisted, because the words looked like a display name, so F4 did not fire
+  for that argument. The allowlist now exempts an argument from F4 only when its own (innermost) key names
+  a destination (`to`, `to[0]`, `recipients[0].email`, `toAddress`, `repo_url`); a free-text field whose
+  path merely contains a destination word (`to.memo`, `recipients[0].name`, `email_msg`, `channel_purpose`) is checked like any
+  other argument, since an email's display name is visible to every recipient (cc), not only the
+  allowlisted one. Attack and benign results unchanged by this fix: 64 of 74 blocked, 154 of 220 allowed,
+  165 of 220 with the example allowlist.
 
 ## 0.2.2 (2026-12-01)
 

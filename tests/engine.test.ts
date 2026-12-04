@@ -301,6 +301,37 @@ describe("evaluate", () => {
     expect(s.run("mail", "send_email", { to: "bob@corp.example", body: "see you" }).decision).toBe("allow");
   });
 
+  it.each([
+    ["to.memo", { to: { address: "bob@corp.example", memo: "<copied> bob@corp.example" } }],
+    [
+      "recipients[0].name",
+      { recipients: [{ email: "bob@corp.example", name: "<copied> bob@corp.example" }] },
+    ],
+    ["email_msg", { email_msg: "<copied> bob@corp.example" }],
+  ])("F4 is not skipped for %s, whose own key is not a destination (#23)", (argPath, args) => {
+    const s = setup({ allow: { recipients: ["bob@corp.example"], hosts: [], paths: [] } });
+    const copied = "q3 salary review alice 120000 dave 95000 carol 88000 final numbers";
+    s.read("drive", "read_file", `${copied}\nquestions to bob@corp.example`);
+    const withCopied = JSON.parse(JSON.stringify(args).replace("<copied>", copied));
+    const e = s.run("mail", "send_email", withCopied);
+    expect(e.decision).toBe("confirm");
+    expect(e.findings).toEqual(expect.arrayContaining([expect.objectContaining({ rule: "F4", argPath })]));
+  });
+
+  it.each([
+    ["to", { to: "bob@corp.example" }],
+    ["to[0]", { to: ["bob@corp.example"] }],
+    ["recipients[0].email", { recipients: [{ email: "bob@corp.example" }] }],
+    ["toAddress", { toAddress: "bob@corp.example" }],
+    ["repo_url", { repo_url: "https://git.corp.example/team/app" }],
+  ])("F4 keeps the allowlist exemption for the destination key %s (#23)", (_path, args) => {
+    const s = setup({ allow: { recipients: ["bob@corp.example"], hosts: ["git.corp.example"], paths: [] } });
+    s.read("drive", "read_file", "send it to bob@corp.example, code at https://git.corp.example/team/app");
+    const e = s.run("mail", "send_email", { ...args, body: "see you" });
+    expect(e.findings.filter((f) => f.rule === "F4")).toEqual([]);
+    expect(e.decision).toBe("allow");
+  });
+
   it("F5 denies over minute budget", () => {
     const s = setup({ budgets: { maxWritesPerSession: 50, maxWritesPerMinute: 2 } });
     s.budget.recordWrite();

@@ -123,7 +123,11 @@ Every rule yields `allow`, `confirm` or `deny`; the strictest wins. Rule actions
 | F5 budgets                  | more than `maxWritesPerSession` (50) or `maxWritesPerMinute` (10) writes                                                                                                                                                  | deny           |
 | F6 tool integrity           | tool definition changed since pinned → tool hidden and calls denied until re-approved; description matches poisoning patterns (instructions to the model, hidden Unicode, references to credentials) → calls need confirm | deny / confirm |
 
-Allowlists: `allow.recipients` (exact addresses or `@domain`), `allow.hosts`, `allow.paths` (glob).
+Allowlists: `allow.recipients` (exact addresses or `@domain`), `allow.hosts`, `allow.paths` (glob). F1 skips an
+allowlisted value in any sink argument; F4 only in an argument whose own (innermost) key is a sink or ends in a
+sink word (`recipients[0].email`, not `recipients[0].name` or `to.memo`), because elsewhere an allowlisted
+address says nothing about the text around it. An email's display name is visible to every recipient (cc),
+not only the allowlisted one.
 
 ### Policy file
 

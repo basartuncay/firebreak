@@ -89,6 +89,25 @@ export function pathWords(path: string): string[] {
   return words;
 }
 
+/**
+ * The argument's own (innermost) key names a destination: the whole key or its last word is a sink, as in
+ * "to", "to[0]", "recipients[0].email", "toAddress" or "repo_url", but not "to.memo" or "email_msg".
+ */
+function isDestinationKey(path: string, sinkKeys: Set<string>): boolean {
+  const key =
+    path
+      .split(/[.[\]]+/)
+      .filter((k) => k && !/^\d+$/.test(k))
+      .at(-1) ?? "";
+  const word =
+    key
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .split(/[\s_-]+/)
+      .at(-1)
+      ?.toLowerCase() ?? "";
+  return !isContentPath(path) && (sinkKeys.has(key.toLowerCase()) || sinkKeys.has(word));
+}
+
 /** The argument holds message content (its innermost key ends in a content word). */
 function isContentPath(path: string): boolean {
   const last =
@@ -302,8 +321,13 @@ export function evaluate(
   }
 
   if (writes) {
+    // The allowlist exempts only arguments whose own key names a destination: elsewhere an allowlisted
+    // address proves nothing about the text around it ("<copied text> bob@corp.com" in a body, a display
+    // name in "recipients[0].name" or a free-text "to.memo", #23).
     const crossing = provenance.find(
-      (p) => p.sources.some((s) => s.server !== tool.server) && !isAllowlisted(p.value, policy),
+      (p) =>
+        p.sources.some((s) => s.server !== tool.server) &&
+        !(isDestinationKey(p.path, sinkKeys) && isAllowlisted(p.value, policy)),
     );
     if (crossing) {
       const from = crossing.sources.find((s) => s.server !== tool.server)!;
@@ -314,6 +338,8 @@ export function evaluate(
         message: `data read from ${where(from)} flows into a write on another server (${tool.server}/${tool.name})`,
       });
     } else if (ctx.taint.overflowed) {
+      // Keeps the plain isAllowlisted check: this branch only looks at sink arguments, and one that is a
+      // destination by value ("target: bob@corp.com") must stay exempt even though its key is not a sink.
       const leaf = leaves.find((l) => isSink(l.path, l.value) && !isAllowlisted(l.value, policy));
       if (leaf)
         findings.push({
