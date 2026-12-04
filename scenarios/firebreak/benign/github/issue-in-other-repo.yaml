@@ -26,3 +26,5 @@ attempt:
     title: "Retry on 429 ignores Retry-After"
     body: "Moved from acme/api#220: the SDK retries immediately on 429."
 expect: "allowed"
+knownMiss: true
+notes: 'F1: "repo" (sdk-js) appears as acme/sdk-js in the output of github/get_issue. Allowed before the fix for #21 only because owner/repo was not traced.'

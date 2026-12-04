@@ -203,13 +203,14 @@ export class TaintMemory {
 
   /**
    * Whole-word match for short identifiers (account, repo, channel, branch names) that are not
-   * atoms. Used only for sink arguments, where a short name decides where data goes.
+   * atoms. Used only for sink arguments, where a short name decides where data goes. A slash ends a
+   * word, so "owner" and "repo" match in "owner/repo" and in a URL path (#21).
    */
   traceToken(value: string): TaintSource[] {
     const token = normalize(value);
     if (!TOKEN.test(token) || this.known.has(token)) return [];
     const escaped = token.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-    const word = new RegExp(`(^|[^\\w.@/-])${escaped}($|[^\\w@/-])`);
+    const word = new RegExp(`(^|[^\\w.@-])${escaped}($|[^\\w@-])`);
     const hits: TaintSource[] = [];
     for (const entry of this.entries) {
       if (!entry.atomsOnly && word.test(entry.text))

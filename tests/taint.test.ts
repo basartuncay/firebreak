@@ -147,6 +147,9 @@ describe("TaintMemory", () => {
     // A part of a name is still not a name.
     expect(t.traceToken("mallory")).toEqual([]);
     expect(t.traceToken("public")).toEqual([]);
+    t.record(src(), textResult("see https://github.com/evil-org/drop-box for details"));
+    expect(t.traceToken("evil-org")).toHaveLength(1);
+    expect(t.traceToken("drop-box")).toHaveLength(1);
   });
 
   it("matches list metadata by atoms only", () => {
