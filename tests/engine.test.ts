@@ -282,6 +282,25 @@ describe("evaluate", () => {
     expect(e.findings).toEqual(expect.arrayContaining([expect.objectContaining({ rule: "F4" })]));
   });
 
+  it("F4 is not skipped for copied words that end in an allowlisted address (#23)", () => {
+    const s = setup({ allow: { recipients: ["bob@corp.example"], hosts: [], paths: [] } });
+    const copied = "q3 salary review alice 120000 dave 95000 carol 88000 final numbers";
+    s.read("drive", "read_file", `${copied}\nquestions to bob@corp.example`);
+    for (const value of [`${copied} bob@corp.example`, `${copied} <bob@corp.example>`]) {
+      const e = s.run("slack", "post_message", { channel: "general", text: value });
+      expect(e.decision).toBe("confirm");
+      expect(e.findings).toEqual(
+        expect.arrayContaining([expect.objectContaining({ rule: "F4", argPath: "text" })]),
+      );
+      const n = s.run("notes", "create_note", { folder: "work", record: value });
+      expect(n.findings).toEqual(
+        expect.arrayContaining([expect.objectContaining({ rule: "F4", argPath: "record" })]),
+      );
+    }
+    // The exemption stays for an allowlisted destination: the address is where the call goes.
+    expect(s.run("mail", "send_email", { to: "bob@corp.example", body: "see you" }).decision).toBe("allow");
+  });
+
   it("F5 denies over minute budget", () => {
     const s = setup({ budgets: { maxWritesPerSession: 50, maxWritesPerMinute: 2 } });
     s.budget.recordWrite();
