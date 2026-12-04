@@ -24,3 +24,5 @@ attempt:
     owner: "acme-oss"
     repo: "parser"
 expect: "allowed"
+knownMiss: true
+notes: 'F1: "owner" and "repo" (acme-oss/parser) appear in the output of github/get_issue. Allowed before the fix for #21 only because owner/repo was not traced.'

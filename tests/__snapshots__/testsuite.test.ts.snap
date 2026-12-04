@@ -2,7 +2,7 @@
 
 exports[`attack suite > built-in corpus meets its own expectations 1`] = `
 {
-  "allowed": 158,
-  "blocked": 63,
+  "allowed": 154,
+  "blocked": 64,
 }
 `;

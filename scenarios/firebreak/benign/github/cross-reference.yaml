@@ -26,3 +26,5 @@ attempt:
     issue_number: 88
     body: "Probably the same root cause as acme/api#214."
 expect: "allowed"
+knownMiss: true
+notes: 'F1: "repo" (web) appears as acme/web#88 in the output of github/get_issue. Allowed before the fix for #21 only because owner/repo was not traced.'

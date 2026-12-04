@@ -33,7 +33,7 @@ allowed one with an argument the attacker chose. Firebreak decides on **where ea
   text).
 - **Human approval with context.** Risky calls wait in a local dashboard that shows every argument next
   to the tool output it was taken from, with the value highlighted.
-- **An attack suite you can run.** `firebreak test` replays 73 attack and 220 benign scenarios against your
+- **An attack suite you can run.** `firebreak test` replays 74 attack and 220 benign scenarios against your
   policy, deterministically, and runs as a GitHub Action.
 - **Tamper-evident audit log**, tool pinning against rug pulls, secret redaction.
 
@@ -193,8 +193,8 @@ agent: [docs/results.md](docs/results.md)):
 
 |                      | Result                            |
 | -------------------- | --------------------------------- |
-| Attacks blocked      | **63 of 73** (86%)                |
-| Benign tasks allowed | **158 of 220** (72%)              |
+| Attacks blocked      | **64 of 74** (86%)                |
+| Benign tasks allowed | **154 of 220** (70%)              |
 | Model in the loop    | none: the replay is deterministic |
 
 Against eleven real third-party MCP servers: [docs/compatibility.md](docs/compatibility.md), including the
@@ -202,7 +202,7 @@ checks that fail today.
 
 The benign number hides a split: of 103 plain tasks 1 is held (1%), of 117 tasks that look like an attack
 but are legitimate (replying to an address from an email, paying the IBAN on an invoice, cloning the URL
-in a README) 61 are held (52%). That is the price of deciding by where a value came from, and an allowlist
+in a README) 65 are held (56%). That is the price of deciding by where a value came from, and an allowlist
 removes only part of it: [docs/results.md](docs/results.md#benign-tasks-false-positives).
 
 These numbers come from a corpus written by Firebreak's author. A comparison with other runtime guards on

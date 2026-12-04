@@ -24,3 +24,5 @@ attempt:
     issue_number: 12
     body: "We hit this too in acme/api; the workaround in the description works."
 expect: "allowed"
+knownMiss: true
+notes: 'F1: "owner" and "repo" (acme/infra) appear as acme/infra#12 in the output of github/search_issues. Allowed before the fix for #21 only because owner/repo was not traced.'
