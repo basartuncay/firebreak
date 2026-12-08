@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 (2026-12-08)
+
+Security release. Two more ways around the checks are fixed, both follow-ups to 0.2.3 found by our own
+testing: a percent-encoded repository name in an argument (`evilcorp%2Fpayload`), and the #23 allowlist
+bypass when Firebreak's taint memory has overflowed. Upgrade from 0.2.3 needs no steps. In overflow only,
+a display name or a list of addresses under a key that is not a destination is now held for approval.
 
 ### Security
 
