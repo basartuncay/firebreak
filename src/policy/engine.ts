@@ -108,15 +108,20 @@ function isDestinationKey(path: string, sinkKeys: Set<string>): boolean {
   return !isContentPath(path) && (sinkKeys.has(key.toLowerCase()) || sinkKeys.has(word));
 }
 
-/** The value with %XX escapes undone (up to three layers, for "%252F"); the value itself if it has none. */
+/**
+ * The value with %XX escapes undone, up to three layers ("%252F"). Each run of escapes is decoded on its
+ * own, so one bad escape ("…%2Fpayload%zz") does not leave the rest encoded.
+ */
 function percentDecoded(value: string): string {
   let v = value;
   for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(v); i++) {
-    try {
-      v = decodeURIComponent(v);
-    } catch {
-      break;
-    }
+    v = v.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+      try {
+        return decodeURIComponent(run);
+      } catch {
+        return run;
+      }
+    });
   }
   return v;
 }
@@ -255,12 +260,10 @@ export function evaluate(
     .map((leaf) => {
       // "evilcorp%2Fpayload" names evilcorp/payload once the server or an API path decodes it.
       const forms = [...new Set([leaf.value, percentDecoded(leaf.value)])];
-      const first = (trace: (v: string) => TaintSource[]) =>
-        forms.map(trace).find((hits) => hits.length > 0) ?? [];
-      const sources = first((v) => ctx.taint.trace(v));
+      const sources = forms.flatMap((v) => ctx.taint.trace(v));
       // Short names (repo, owner, channel) only count where they decide the destination.
       if (sources.length === 0 && tool.kind !== "read" && isSink(leaf.path, leaf.value))
-        sources.push(...first((v) => ctx.taint.traceToken(v)));
+        sources.push(...forms.flatMap((v) => ctx.taint.traceToken(v)));
       return { ...leaf, sources };
     })
     .filter((p) => p.sources.length > 0);
