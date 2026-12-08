@@ -141,6 +141,14 @@ const ADDR_IN =
 const NAMES_AND_SEPARATORS = /^[a-z0-9\s.,;'()_-]*$/;
 const EMAIL_IN_ANGLES = new RegExp(`<${EMAIL.source}>`, "gi");
 
+const ONE_EMAIL = new RegExp(`^${EMAIL.source}$`, "i");
+
+/** The whole value is one address, one URL or one path: no words, names or separators around it. */
+function isSingleDestination(value: string): boolean {
+  const v = value.trim();
+  return ONE_EMAIL.test(v) || SINGLE_URL.test(v) || (/^[/~]/.test(v) && !/[\s,;()]/.test(v));
+}
+
 /** A value that is or contains a destination (addresses, a URL), whatever the argument is called. */
 export function isDestinationValue(value: string): boolean {
   const v = value.trim();
@@ -338,10 +346,11 @@ export function evaluate(
         message: `data read from ${where(from)} flows into a write on another server (${tool.server}/${tool.name})`,
       });
     } else if (ctx.taint.overflowed) {
-      // Same exemption as above (#23), plus a value that is one destination and nothing else
-      // ("target: bob@corp.com"). Copied words that end in an allowed address ("to.memo") stay held.
+      // Same exemption as above (#23), plus a value that is exactly one destination and nothing else
+      // ("target: bob@corp.com"). Copied words joined to an allowed address ("to.memo") stay held.
       const exempt = (l: { path: string; value: string }) =>
-        isAllowlisted(l.value, policy) && (isDestinationKey(l.path, sinkKeys) || !/\s/.test(l.value.trim()));
+        isAllowlisted(l.value, policy) &&
+        (isDestinationKey(l.path, sinkKeys) || isSingleDestination(l.value));
       const leaf = leaves.find((l) => isSink(l.path, l.value) && !exempt(l));
       if (leaf)
         findings.push({

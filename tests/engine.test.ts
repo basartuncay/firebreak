@@ -321,6 +321,9 @@ describe("evaluate", () => {
   it.each([
     ["to.memo", { to: { address: "bob@corp.example", memo: "<copied> bob@corp.example" } }],
     ["email_msg", { email_msg: "<copied> bob@corp.example" }],
+    ["to.memo", { to: { address: "bob@corp.example", memo: "q3,salary,alice,120000,bob@corp.example" } }],
+    ["email_msg", { email_msg: "q3_salary_alice_120000;bob@corp.example" }],
+    ["email_msg", { email_msg: "q3.salary.alice.120000(bob@corp.example)" }],
   ])(
     "in overflow, F4 is not skipped for copied words in %s that end in an allowlisted address",
     (argPath, args) => {

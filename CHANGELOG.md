@@ -6,7 +6,10 @@
 
 - The fix for #23 now also holds in overflow (after a result with more atoms than Firebreak keeps). Copied
   words that end in an allowlisted address, in an argument whose own key is not a destination (`to.memo`,
-  `email_msg`), were exempt from F4 there. A value that is only an allowlisted destination stays exempt.
+  `email_msg`), were exempt from F4 there, whether joined by spaces or by `,` `;` `.` `()`. Under a
+  non-destination key, only a value that is exactly one allowlisted address, URL or path stays exempt; a
+  display name or a list there (`target: "Bob <bob@corp.example>"`) is now held in overflow, as it already
+  was outside overflow when tainted.
 
 ## 0.2.3 (2026-12-04)
 
