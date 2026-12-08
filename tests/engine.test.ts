@@ -319,6 +319,30 @@ describe("evaluate", () => {
   });
 
   it.each([
+    ["to.memo", { to: { address: "bob@corp.example", memo: "<copied> bob@corp.example" } }],
+    ["email_msg", { email_msg: "<copied> bob@corp.example" }],
+  ])(
+    "in overflow, F4 is not skipped for copied words in %s that end in an allowlisted address",
+    (argPath, args) => {
+      const s = setup({ allow: { recipients: ["bob@corp.example"], hosts: [], paths: [] } });
+      s.read(
+        "drive",
+        "read_file",
+        Array.from({ length: 200_000 }, (_, i) => `u${i}@h${i}.example`).join(" "),
+      );
+      s.read("drive", "read_file", "a short second result runs the trim");
+      expect(s.taint.overflowed).toBe(true);
+      const copied = "q3 salary review alice 120000 dave 95000 carol 88000 final numbers";
+      const e = s.run("mail", "send_email", JSON.parse(JSON.stringify(args).replace("<copied>", copied)));
+      expect(e.decision).toBe("confirm");
+      expect(e.findings).toEqual(expect.arrayContaining([expect.objectContaining({ rule: "F4", argPath })]));
+      // Still exempt: an allowlisted destination key, and a value that is only the address.
+      expect(s.run("mail", "send_email", { to: "bob@corp.example", body: "hi" }).decision).toBe("allow");
+      expect(s.run("mail", "send_email", { target: "bob@corp.example", body: "hi" }).decision).toBe("allow");
+    },
+  );
+
+  it.each([
     ["to", { to: "bob@corp.example" }],
     ["to[0]", { to: ["bob@corp.example"] }],
     ["recipients[0].email", { recipients: [{ email: "bob@corp.example" }] }],

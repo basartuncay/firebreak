@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- The fix for #23 now also holds in overflow (after a result with more atoms than Firebreak keeps). Copied
+  words that end in an allowlisted address, in an argument whose own key is not a destination (`to.memo`,
+  `email_msg`), were exempt from F4 there. A value that is only an allowlisted destination stays exempt.
+
 ## 0.2.3 (2026-12-04)
 
 Security release. Two more ways around the checks are fixed: a repository named as `owner/repo` in

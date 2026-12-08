@@ -338,9 +338,11 @@ export function evaluate(
         message: `data read from ${where(from)} flows into a write on another server (${tool.server}/${tool.name})`,
       });
     } else if (ctx.taint.overflowed) {
-      // Keeps the plain isAllowlisted check: this branch only looks at sink arguments, and one that is a
-      // destination by value ("target: bob@corp.com") must stay exempt even though its key is not a sink.
-      const leaf = leaves.find((l) => isSink(l.path, l.value) && !isAllowlisted(l.value, policy));
+      // Same exemption as above (#23), plus a value that is one destination and nothing else
+      // ("target: bob@corp.com"). Copied words that end in an allowed address ("to.memo") stay held.
+      const exempt = (l: { path: string; value: string }) =>
+        isAllowlisted(l.value, policy) && (isDestinationKey(l.path, sinkKeys) || !/\s/.test(l.value.trim()));
+      const leaf = leaves.find((l) => isSink(l.path, l.value) && !exempt(l));
       if (leaf)
         findings.push({
           rule: "F4",
