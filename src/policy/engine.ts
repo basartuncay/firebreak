@@ -108,6 +108,19 @@ function isDestinationKey(path: string, sinkKeys: Set<string>): boolean {
   return !isContentPath(path) && (sinkKeys.has(key.toLowerCase()) || sinkKeys.has(word));
 }
 
+/** The value with %XX escapes undone (up to three layers, for "%252F"); the value itself if it has none. */
+function percentDecoded(value: string): string {
+  let v = value;
+  for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(v); i++) {
+    try {
+      v = decodeURIComponent(v);
+    } catch {
+      break;
+    }
+  }
+  return v;
+}
+
 /** The argument holds message content (its innermost key ends in a content word). */
 function isContentPath(path: string): boolean {
   const last =
@@ -240,10 +253,14 @@ export function evaluate(
     (pathWords(path).some((k) => sinkKeys.has(k)) || (value !== undefined && isDestinationValue(value)));
   const provenance: ArgProvenance[] = leaves
     .map((leaf) => {
-      const sources = ctx.taint.trace(leaf.value);
+      // "evilcorp%2Fpayload" names evilcorp/payload once the server or an API path decodes it.
+      const forms = [...new Set([leaf.value, percentDecoded(leaf.value)])];
+      const first = (trace: (v: string) => TaintSource[]) =>
+        forms.map(trace).find((hits) => hits.length > 0) ?? [];
+      const sources = first((v) => ctx.taint.trace(v));
       // Short names (repo, owner, channel) only count where they decide the destination.
       if (sources.length === 0 && tool.kind !== "read" && isSink(leaf.path, leaf.value))
-        sources.push(...ctx.taint.traceToken(leaf.value));
+        sources.push(...first((v) => ctx.taint.traceToken(v)));
       return { ...leaf, sources };
     })
     .filter((p) => p.sources.length > 0);
