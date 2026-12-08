@@ -4,6 +4,9 @@
 
 ### Security
 
+- A percent-encoded name in an argument is traced like the plain one: `repo: "evilcorp%2Fpayload"` (also
+  `%2f` and double-encoded `%252F`) is held when `evilcorp/payload` came from untrusted output, as the plain
+  form already was (#21). Encoded names written in the untrusted text itself are not decoded yet.
 - The fix for #23 now also holds in overflow (after a result with more atoms than Firebreak keeps). Copied
   words that end in an allowlisted address, in an argument whose own key is not a destination (`to.memo`,
   `email_msg`), were exempt from F4 there, whether joined by spaces or by `,` `;` `.` `()`. Under a
