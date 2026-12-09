@@ -372,6 +372,11 @@ Firebreak's provenance idea follows [CaMeL](https://arxiv.org/abs/2503.18813) an
 [Cordon](https://github.com/basartuncay/Cordon) is the author's earlier research prototype with a full
 privileged/quarantined design and the attack corpus reused here.
 
+Firebreak is listed in [TensorBlock/awesome-mcp-servers](https://github.com/TensorBlock/awesome-mcp-servers) and
+[Sagargupta16/awesome-mcp-servers](https://github.com/Sagargupta16/awesome-mcp-servers) (Security), and on the
+[awesome-ai-security-tools watchlist](https://github.com/scadastrangelove/awesome-ai-security-tools/blob/c2cb23483db469e7bd9925a81119591198b0edd7/WATCHLIST.md#L87),
+whose maintainer notes that it matches values rather than tracking semantic information flow.
+
 ## Feedback
 
 If this was useful to you, a ⭐ on GitHub helps others find it. Bug reports, questions and results that disagree with mine are welcome as [issues](https://github.com/basartuncay/firebreak/issues).
